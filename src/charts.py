@@ -36,22 +36,55 @@ def valuation_chart(packet):
     return finish(bars + quote, 180)
 
 
+def allocation_segments(result):
+    """Explicit horizontal bounds avoid stacked renderer ambiguity for zero weights."""
+    names = ["Global equity", "IG bonds", "Direct NFLX"]
+    rows = []
+    for portfolio, weights in (("Reference", result.reference_weights), ("Proposed", result.proposed_weights)):
+        start = 0.
+        for name, weight in zip(names, weights, strict=True):
+            end = start + weight
+            if weight > 1e-12:
+                rows.append({"Portfolio": portfolio, "Sleeve": name, "Weight": weight,
+                             "Start": start, "End": end, "Middle": (start + end) / 2})
+            start = end
+    return rows
+
+
 def allocation_chart(result):
     names = ["Global equity", "IG bonds", "Direct NFLX"]
-    data = pd.DataFrame([
-        {"Portfolio": label, "Sleeve": name, "Weight": value, "Order": index}
-        for label, weights in (("Reference", result.reference_weights), ("Proposed", result.proposed_weights))
-        for index, (name, value) in enumerate(zip(names, weights, strict=True))
-    ])
-    chart = alt.Chart(data).mark_bar(size=28, cornerRadiusEnd=3).encode(
-        y=alt.Y("Portfolio:N", title=None, sort=["Reference", "Proposed"]),
-        x=alt.X("Weight:Q", axis=alt.Axis(format=".0%"), scale=alt.Scale(domain=[0, 1])),
+    axis = alt.Axis(values=[0, .25, .5, .75, 1], format=".0%", tickSize=3, labelPadding=5)
+    base = alt.Chart(pd.DataFrame(allocation_segments(result))).encode(
+        y=alt.Y("Portfolio:N", title=None, sort=["Reference", "Proposed"],
+                scale=alt.Scale(paddingInner=.43, paddingOuter=.25),
+                axis=alt.Axis(labelLimit=110, labelPadding=9)),
+    )
+    bars = base.mark_bar(stroke=CARD, strokeWidth=1).encode(
+        x=alt.X("Start:Q", title=None, axis=axis, scale=alt.Scale(domain=[0, 1], nice=False)),
+        x2="End:Q",
         color=alt.Color("Sleeve:N", scale=alt.Scale(domain=names, range=[BLUE, SLATE, TEAL]),
-                        legend=alt.Legend(orient="bottom", title=None)),
-        order=alt.Order("Order:Q"),
+                        legend=alt.Legend(orient="bottom", direction="horizontal", columns=2, title=None,
+                                          labelLimit=130, offset=12, columnPadding=14)),
         tooltip=["Portfolio:N", "Sleeve:N", alt.Tooltip("Weight:Q", format=".2%")],
     )
-    return finish(chart, 115)
+    # Narrow bands are exact in hover and in the submitted allocation table.
+    labels = base.transform_filter("datum.Weight >= 0.13").mark_text(color="#0C1421", fontSize=12,
+                                                                       fontWeight=600).encode(
+        x=alt.X("Middle:Q", title=None, scale=alt.Scale(domain=[0, 1], nice=False)),
+        text=alt.Text("Weight:Q", format=".1%"))
+    return finish(bars + labels, 94)
+
+
+def loss_budget_chart(loss, budget):
+    data = pd.DataFrame({"Measure": ["Structural loss", "Risk budget"], "USD": [loss, budget]})
+    chart = alt.Chart(data).mark_bar(size=17, cornerRadiusEnd=3).encode(
+        y=alt.Y("Measure:N", title=None, sort=["Structural loss", "Risk budget"]),
+        x=alt.X("USD:Q", title=None, axis=alt.Axis(format="$~s", tickCount=4), scale=alt.Scale(zero=True)),
+        color=alt.condition("datum.Measure === 'Structural loss'",
+                            alt.value("#F09A9D" if loss > budget else TEAL), alt.value(SLATE)),
+        tooltip=["Measure:N", alt.Tooltip("USD:Q", format="$,.2f")],
+    )
+    return finish(chart, 82)
 
 
 def timeseries(dates, paths, *, title, number_format, height=275):
@@ -98,3 +131,13 @@ def stress_chart(held, active):
         tooltip=["Scenario:N", "Case:N", alt.Tooltip("Incremental P&L:Q", format="$,.2f")],
     )
     return finish(chart, 220)
+
+
+def reported_line(rows, field, number_format, color):
+    chart = alt.Chart(pd.DataFrame(rows)).mark_line(
+        color=color, strokeWidth=2.5, point=alt.OverlayMarkDef(filled=True, size=65)
+    ).encode(x=alt.X("Year:O", title=None),
+             y=alt.Y(field=field, type="quantitative", title=field,
+                     axis=alt.Axis(format=number_format), scale=alt.Scale(zero=False)),
+             tooltip=[alt.Tooltip("Year:O"), alt.Tooltip(field=field, type="quantitative", format=number_format)])
+    return finish(chart, 168)

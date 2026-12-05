@@ -1,53 +1,29 @@
 """Explicit provider refresh, validation evidence, and case portability."""
 
-import os
-
 import streamlit as st
 
 from src import research_data
-from src.local_settings import local_settings
+from src.provider_state import load_provider_snapshots, monthly_coverage_status, status_rows
 from src.workspace import export_case, restore_case
 from src.workspace_views import table
 
 DATASETS = ("NFLX", "VT", "LQD", "sec-nflx")
-SOURCE_INFO = {
-    "Purdue GenAI Studio": "https://docs.rcac.purdue.edu/services/genai/api/",
-    "Alpha Vantage": "https://www.alphavantage.co/documentation/",
-    "SEC EDGAR": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces",
-}
-
-
-def provider_status():
-    try:
-        settings = local_settings(("ALPHAVANTAGE_API_KEY", "ALPHA_VANTAGE_API_KEY", "SEC_USER_AGENT"))
-    except (OSError, ValueError):
-        settings = {}
-    configured = (
-        bool(os.getenv("GENAI_API_KEY", "").strip() and os.getenv("GENAI_MODEL", "").strip()),
-        bool(settings.get("ALPHAVANTAGE_API_KEY") or settings.get("ALPHA_VANTAGE_API_KEY")),
-        bool(settings.get("SEC_USER_AGENT")),
-    )
-    table([{"Provider": name, "Local configuration": "Present" if status else "Missing or incomplete",
-            "Source": link} for (name, link), status in zip(SOURCE_INFO.items(), configured, strict=True)],
-          Source=st.column_config.LinkColumn("Source", display_text="Provider documentation"))
+def provider_status(snapshots):
     state = st.session_state
-    live_completions = [record.recorded_at_utc for record in state.get("research_records", ())
-                        if record.route == "purdue_api"]
-    status = (f"Last session completion received {max(live_completions)}." if live_completions else
-              "Model-list request succeeded in this session." if state.get("purdue_models") else
-              "No live Purdue call verified in this session.")
-    st.caption(f"Purdue · {status} Student separately verified authenticated transport in Stage 3B.")
+    table(status_rows(state.get("research_records", ()), state.get("purdue_model_list_at"), snapshots=snapshots),
+          Source=st.column_config.LinkColumn("Source", display_text="Open source"))
 
 
-def cached_coverage():
+def cached_coverage(snapshots, invalid):
     rows = []
     for dataset in DATASETS:
-        try:
-            snapshot = research_data.read_snapshot(dataset)
-        except research_data.DataUnavailable:
+        snapshot = snapshots[dataset]
+        if dataset in invalid:
             st.warning(f"{dataset}: private snapshot is incompatible.")
-            continue
         if snapshot is None:
+            rows.append({"Dataset": dataset, "Classification": "Historical research",
+                         "Observations": "—", "Retrieved UTC": "—",
+                         "Coverage status": "Invalid local cache" if dataset in invalid else "Unavailable"})
             continue
         if dataset == "sec-nflx":
             rows.append({"Dataset": "Netflix 10-K", "Classification": "Reported annual USD facts",
@@ -57,18 +33,19 @@ def cached_coverage():
             months = snapshot["months"]
             rows.append({"Dataset": dataset, "Classification": "Observed adjusted/raw USD monthly closes",
                          "Observations": f"{len(months)} · {months[0]['date']} – {months[-1]['date']}",
-                         "Retrieved UTC": snapshot["retrieved_at"]})
-    if rows:
-        table(rows)
-    else:
+                         "Retrieved UTC": snapshot["retrieved_at"],
+                         "Coverage status": monthly_coverage_status(months[-1]["date"])})
+    table(rows)
+    if not any(snapshots.values()):
         st.info("No local provider snapshots available. The frozen January case runs offline.")
 
 
 def data_validation(case, restore):
     providers, files, evidence = st.tabs(["Sources & refresh", "Case files", "Validation"])
     with providers:
-        provider_status()
-        cached_coverage()
+        snapshots, invalid = load_provider_snapshots()
+        provider_status(snapshots)
+        cached_coverage(snapshots, invalid)
         st.caption("Cached retrieval is independent of the January decision. App startup makes no provider requests.")
         with st.expander("Refresh a single private dataset"):
             with st.form("refresh-provider", clear_on_submit=True):

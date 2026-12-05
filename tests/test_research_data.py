@@ -117,10 +117,13 @@ class OptionalDataAppTests(unittest.TestCase):
     @patch("src.research_data.read_snapshot")
     def test_cached_and_unavailable_data_never_change_financial_result(self, snapshots, network):
         months = data.parse_monthly(monthly_fixture(), "NFLX", datetime(2026, 12, 5, tzinfo=UTC))
-        snapshots.side_effect = [
-            {"months": months, "retrieved_at": "2026-12-05T00:00:00+00:00"},
-            data.DataUnavailable("fixture"), None, None,
-        ]
+        def private_snapshot(dataset):
+            if dataset == "NFLX":
+                return {"months": months, "retrieved_at": "2026-12-05T00:00:00+00:00"}
+            if dataset == "VT":
+                raise data.DataUnavailable("fixture")
+            return None
+        snapshots.side_effect = private_snapshot
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run()
         app.radio(key="workspace_page").set_value("Data & Validation").run()

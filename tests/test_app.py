@@ -45,7 +45,7 @@ class ApplicationTests(unittest.TestCase):
         evidence = prepare_evidence_packet(packet, DEMO_POLICY, evaluate_overlay(packet, DEMO_POLICY))
         app.radio(key="workspace_page").set_value("AI Research Copilot").run()
         app.selectbox[0].set_value("propose_scenario").run()
-        app.text_input[0].set_value("Synthetic Streamlit fixture")
+        next(field for field in app.text_input if field.label == "Provider and actual model ID").set_value("Synthetic Streamlit fixture")
         app.text_area[0].set_value(json.dumps(scenario_fixture(evidence)))
         next(box for box in app.checkbox if "genuine AI output" in box.label).check()
         next(button for button in app.button if button.label == "Validate manual response").click().run()

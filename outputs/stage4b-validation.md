@@ -1,0 +1,7 @@
+# Stage 4B executed validation — December 5, 2026
+
+- **41 automated tests passed**, including the existing 34 test cases. Test fixtures exercised the production urllib request builder and response parser using mocked transport. They did not constitute a live case-specific Purdue request or a real analyst disposition.
+- Verified custom question, same-case follow-up context, optional approved metric references, missing evidence without scenario execution, request-limit accounting, archived conversations, deterministic scenario preview, review/apply guards and stale case handling.
+- Executed all seven pages with Streamlit AppTest. With the private Alpha Vantage cache, both 36/60 return windows and portfolio/asset view operated on verified snapshots. Confirmed genuine existing SEC snapshot reconciliation and the separately sourced public filing comparatives.
+- Verified chart specifications use two explicitly spaced, independent allocation rows with exact cumulative widths. Browser label placement and laptop-width visual QA remain open. Prior browser permission and socket restrictions remain applicable.
+- The January baseline reproduced **$50.05** base value, **−41.89%** headroom, **−$183,613.40** incremental structural P&L, and **$0** clearance. No provider refresh, genuine case-specific research, human disposition or official Locked Changed-Input experiment was performed during validation.
