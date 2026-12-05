@@ -84,6 +84,9 @@ def research_copilot(evidence, baseline_version, policy):
     if not key_present:
         st.info("Purdue is offline. You can still inspect financial sources or prepare a question for manual research.")
     chosen = None
+    if state.get("research_topic"):
+        if st.button("Investigate from the committee briefing", type="secondary"):
+            chosen = state.pop("research_topic")
     shortcuts = st.columns(3)
     for column, (label, suggestion) in zip(shortcuts, SUGGESTIONS, strict=True):
         if column.button(label, width="stretch"):
@@ -214,6 +217,9 @@ def _technical_record(row):
     st.code(row.prompt, language="text", wrap_lines=True)
     st.caption("Financial sources sent")
     st.json(row.evidence)
+    if row.tool_trace:
+        st.caption("Full financial tool transcript")
+        st.json(row.tool_trace)
 
 
 def _message(paragraph):
@@ -225,10 +231,20 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
     with st.chat_message("user"):
         _message(row.question or LABELS[row.action])
     with st.chat_message("assistant"):
+        if row.tool_trace and (result := row.tool_trace.get("result")):
+            with st.expander("Python calculation", expanded=True):
+                st.caption("Read-only result for this question. The active case is unchanged.")
+                for label, value in result.items():
+                    if isinstance(value, (float, int)):
+                        st.text(f"{label}: {value:,.2f}")
+                    elif isinstance(value, list):
+                        st.text(f"{label}: " + ("; ".join(value) if value else "None"))
+                    else:
+                        st.text(f"{label}: {value}")
         st.caption("Purdue research" if row.route == "purdue_api" else
                    "Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
         if row.finding:
-            st.markdown("**Research finding**")
+            st.markdown("**Answer**")
             _message(row.finding["claim"])
             _message(row.finding["concern"])
             for key, title in (("decision_implication", "Why it matters"), ("limitations", "What we still don't know"),

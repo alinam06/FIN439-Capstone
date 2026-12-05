@@ -83,7 +83,7 @@ def data_validation(case, restore):
     with evidence:
         st.subheader("Model evidence")
         st.write("Frozen January 23, 2026 decision with offline source inputs. Student verified Purdue transport and the three market snapshots. "
-                 "The case-specific AI challenge, independent cold run, and official Locked Changed-Input experiment remain pending.")
+                 "A case-specific Purdue response is archived. Independent analyst review, the cold run, and the official Locked Changed-Input experiment remain pending.")
         st.markdown("- outputs/stage4-validation.md · Stage 4 checks and baseline\n"
                     "- outputs/stage3-validation.md · Student provider retrieval and financial audit\n"
                     "- docs/evidence-graph.md · Decision claims, sources, tests and reversal conditions")

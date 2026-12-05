@@ -135,9 +135,15 @@ def overview(case, baseline, adjustment):
             st.caption("Proposed weights include trade costs.")
 
     actions = st.columns(3)
-    for column, label, page in zip(actions, ("Inspect valuation", "Investigate portfolio risk", "Open research copilot"),
-                                   ("Company Analysis", "Risk & Scenarios", "AI Research Copilot"), strict=True):
+    for column, label, page in zip(actions[:2], ("Inspect valuation", "Investigate portfolio risk"),
+                                   ("Company Analysis", "Risk & Scenarios"), strict=True):
         column.button(label, on_click=st.session_state.__setitem__, args=("workspace_page", page), width="stretch")
+
+    def open_decision_research():
+        st.session_state.research_topic = "Which investment requirements are not met, and what price would meet the valuation hurdle?"
+        st.session_state.workspace_page = "AI Research Copilot"
+
+    actions[2].button("Research this decision", on_click=open_decision_research, width="stretch")
 
     snapshots, _ = load_provider_snapshots()
     facts, reconciled = reported_facts(snapshots["sec-nflx"])
