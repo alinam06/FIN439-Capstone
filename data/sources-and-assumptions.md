@@ -27,3 +27,18 @@ Sources: [SEC filing timestamp](https://www.sec.gov/Archives/edgar/data/1065280/
 | Classroom annual reference | Project 2's Lab 14 classroom forward inputs and annual covariance for benchmark context only. 15 bp recurring investor cost belongs to that annual calculation. | Review input relevance before using any forward reference estimates. No annual NFLX return or covariance is supplied. |
 
 The 60/40 weights and shocks are transparent scenario inputs. No November ETF or macro data is part of the January workflow.
+
+## Stage 3 demonstration policy and evidence classes
+
+The previous table records the Stage 2 settings. Stage 3 uses the same $5m initial NAV, five years, and 60/40 reference. Proposed policy changes include a 35% bond floor, 5% liquidity reserve, 7% aspirational annual net objective, annual rebalancing or review at a material breach, and maximum 2% incremental structural loss as a share of initial NAV. The 5% initial NFLX buy, 8% direct limit, global-equity funding, 15% value-to-price headroom hurdle, and 10 bp trading fee on each traded side are retained. The current investment case assumes long-only, fully funded weights and no leverage. The reference has no separate reserve allocation. A dedicated reserve would require reallocation and reapproval of the benchmark comparison, or verified reserve eligibility inside a sleeve. Diversified holdings may have indirect NFLX exposure. With no holdings evidence, direct weight is the only measured exposure. Project 2's 15 bp recurring classroom expense belongs to its annual benchmark estimate. The Stage 3 one-time fee belongs to the funded trade.
+
+- **Verified historical data.** Dated historical filings, extracted disclosures, the earlier closing price and referenced stock split.
+- **Derived estimates.** The diluted-share proxy and modeled annual classroom benchmark risk and return.
+- **Analyst assumptions.** DCF drivers, operating-cash amount, recurring classroom expense, and hypothetical equity and bond shock marks.
+- **Illustrative policy.** Objectives, constraints, weights, funding rule, trading fee and rebalancing convention above.
+- **Calculated outputs.** Per-share valuation, headroom, eligible weight, gross traded cost, and incremental scenario loss.
+- **Missing or unverified.** Liquidity, dated look-through, operational eligibility, actual holdings, annual overlay risk/return, and post-filing executability.
+
+Operating cash is deducted once from opening cash in the more conservative equity bridge. The forecast minimum-cash test is a liquidity constraint, with no separate automatic FCFF deduction. Double counting could arise if retained cash or required additions were already embedded in modeled operating working capital or another bridge adjustment. The analyst needs to justify the opening reserve, trace any incremental reinvestment and approve the bridge. Both bridge outputs remain visible.
+
+The bounded research scenario can increase structural WACC by 0.25–2 percentage points or reduce each structural forecast year's revenue growth by 0.25–2 percentage points. These bounds define exploratory tests and require explicit acceptance of the proposed case before calculation. They are neither observed market inputs nor approval of any scenario.

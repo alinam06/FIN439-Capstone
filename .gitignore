@@ -15,3 +15,9 @@ data/*
 outputs/*
 !outputs/stage2-baseline.md
 !outputs/stage2-validation.md
+# Private analysis records and local configuration
+private/
+.streamlit/secrets.*.toml
+*.secret
+*.ai-review.json
+!outputs/stage3-validation.md

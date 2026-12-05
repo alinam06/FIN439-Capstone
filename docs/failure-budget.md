@@ -7,3 +7,5 @@
 | 3 | Decision evidence fails to reproduce or review | Current calculations and application-script checks passed in the installed environment. Independent cold review and validated AI challenge remain open. | Committee cannot trace or rely on the output | README-only fresh install, visible-output tie-out and challenged AI response | Record first failure, repair or qualify, then retest. Reviewer and analyst. |
 
 Cold-run evidence pending. Record commit, OS and interpreter, install and launch commands, elapsed time, first failure, response and visible-output location. Reconcile the visible output, evidence graph, memo, validation record and videos when those surfaces exist.
+
+Stage 3 updates the second slot with a separate 2% incremental stress limit, and the third slot with guarded Purdue and manual intake, case-version invalidation, and analyst disposition. Automated checks cover these controls. Independent cold review and a challenged genuine response remain pending. The three-slot allocation is retained.

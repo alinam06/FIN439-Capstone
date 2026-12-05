@@ -1,6 +1,6 @@
 """Historical valuation packet and funded Netflix overlay on the classroom 60/40."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from math import isfinite
 
@@ -16,6 +16,37 @@ MODEL_VERSION = "stage2-fcff-v1"
 SHARE_BASIS = "post-2025-10-for-1 common share"
 PRICE_BASIS = "regular-session close"
 REFERENCE_WEIGHTS = (0.60, 0.40, 0.0)  # Global equity, IG bonds, direct NFLX.
+
+
+SCENARIO_BOUNDS = {
+    "structural_wacc": (0.25, 2.0),
+    "structural_revenue_growth": (-2.0, -0.25),
+}
+
+
+def validate_adjustment(adjustment):
+    if not isinstance(adjustment, dict) or set(adjustment) != {"driver", "delta", "unit"}:
+        raise ValueError("Scenario must contain driver, delta and unit.")
+    driver, delta = adjustment["driver"], adjustment["delta"]
+    if not isinstance(driver, str) or driver not in SCENARIO_BOUNDS or adjustment["unit"] != "percentage_points":
+        raise ValueError("Scenario driver or units are unsupported.")
+    low, high = SCENARIO_BOUNDS[driver]
+    if type(delta) not in (int, float) or not low <= delta <= high:
+        raise ValueError("Scenario delta is outside the permitted bounds.")
+
+
+def case_assumptions(adjustment=None):
+    cases = dict(valuation.CASES)
+    if adjustment is not None:
+        validate_adjustment(adjustment)
+        key = "structural_impairment"
+        structural = cases[key]
+        delta = adjustment["delta"] / 100
+        if adjustment["driver"] == "structural_wacc":
+            cases[key] = replace(structural, wacc=structural.wacc + delta)
+        else:
+            cases[key] = replace(structural, growth=tuple(rate + delta for rate in structural.growth))
+    return cases
 
 
 @dataclass(frozen=True)
@@ -41,11 +72,11 @@ class ValuationPacket:
     cases: tuple[ValuationCase, ...]
 
 
-def historical_packet(operating_cash=valuation.BASE.minimum_cash):
+def historical_packet(operating_cash=valuation.BASE.minimum_cash, *, adjustment=None):
     """Run the preserved scenarios using a disclosed excess-cash bridge."""
     valuation.base_reconciliation()
     cases = []
-    for name, assumptions in valuation.CASES.items():
+    for name, assumptions in case_assumptions(adjustment).items():
         rows = valuation.forecast(assumptions)
         cases.append(ValuationCase(
             name,
@@ -99,12 +130,20 @@ class OverlayPolicy:
     minimum_headroom: float = 0.15  # Base intrinsic value / price minus one.
     max_direct_weight: float = 0.08  # Fraction of post-cost NAV.
     min_bond_weight: float = 0.25
-    min_redeemable_weight: float = 0.90
+    min_redeemable_weight: float | None = 0.90
     redemption_business_days: int = 5
-    max_stress_loss: float = 0.15  # Against starting NAV, structural impairment case.
+    max_stress_loss: float | None = 0.15  # Against starting NAV, structural impairment case.
     trading_cost_rate: float = 0.001  # Charged on both sides.
     equity_shock: float = -0.10
     bond_shock: float = 0.0
+    max_incremental_stress_loss: float | None = None
+    liquidity_reserve: float | None = None
+    annual_net_objective: float | None = None
+
+
+DEMO_POLICY = OverlayPolicy(min_bond_weight=.35, min_redeemable_weight=None,
+                            max_stress_loss=None, max_incremental_stress_loss=.02,
+                            liquidity_reserve=.05, annual_net_objective=.07)
 
 
 @dataclass(frozen=True)
@@ -146,9 +185,14 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
         raise ValueError("Portfolio value must be positive and finite.")
     if not all(0 <= value <= 1 for value in (
         policy.proposed_weight, policy.max_direct_weight, policy.min_bond_weight,
-        policy.max_stress_loss, policy.trading_cost_rate, policy.min_redeemable_weight,
+        policy.trading_cost_rate,
     )) or policy.trading_cost_rate >= 1:
         raise ValueError("Position, risk, bond and cost settings must be valid fractions.")
+    if not all(value is None or 0 <= value <= 1 for value in (
+        policy.max_stress_loss, policy.max_incremental_stress_loss, policy.min_redeemable_weight,
+        policy.liquidity_reserve, policy.annual_net_objective,
+    )):
+        raise ValueError("Risk, liquidity and return policy settings must be valid fractions.")
     if type(policy.redemption_business_days) is not int or policy.redemption_business_days < 1:
         raise ValueError("Redemption window must be a positive number of business days.")
     if not isfinite(policy.minimum_headroom) or policy.minimum_headroom < 0:
@@ -179,14 +223,23 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
     portfolio_failures = tuple(label for passed, label in (
         (proposed[2] <= policy.max_direct_weight + TOL, "Direct issuer concentration cap"),
         (proposed[1] + TOL >= policy.min_bond_weight, "Investment-grade bond floor"),
-        (-stress[-1].proposed_pnl / nav <= policy.max_stress_loss + TOL, "Structural stress loss budget"),
+        (policy.max_stress_loss is None or -stress[-1].proposed_pnl / nav <= policy.max_stress_loss + TOL,
+         "Structural stress loss budget"),
+        (policy.max_incremental_stress_loss is None
+         or -stress[-1].incremental_pnl / nav <= policy.max_incremental_stress_loss + TOL,
+         "Incremental structural stress loss budget"),
     ) if not passed)
-    # Stage 2 has no approved mandate or system for verifying implementation evidence.
+    if policy.liquidity_reserve is not None:
+        liquidity_gap = f"Eligible assets for the {policy.liquidity_reserve:.0%} liquidity reserve and execution evidence pending"
+    elif policy.min_redeemable_weight is not None:
+        liquidity_gap = (f"Liquidity evidence pending for {policy.min_redeemable_weight:.0%} redemption within "
+                         f"{policy.redemption_business_days} business days, plus execution evidence")
+    else:
+        liquidity_gap = "Liquidity policy and execution evidence pending"
     evidence_gaps = (
         "Analyst mandate and valuation threshold approval pending",
         "Issuer look-through and eligible instrument evidence pending",
-        f"Liquidity evidence pending for {policy.min_redeemable_weight:.0%} redemption within "
-        f"{policy.redemption_business_days} business days, plus execution evidence",
+        liquidity_gap,
         "Standalone transaction boundary and annual overlay risk review pending",
     )
     modeled_weight = float(proposed[2]) if valuation_passes and not portfolio_failures else 0.0
@@ -197,10 +250,14 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
 
 if __name__ == "__main__":
     from dataclasses import asdict
+    import argparse
     import json
 
+    parser = argparse.ArgumentParser(description="Print the default historical case as JSON.")
+    parser.add_argument("--stage2", action="store_true", help="Use the original Stage 2 policy.")
+    args = parser.parse_args()
     packet = historical_packet()
-    policy = OverlayPolicy()
+    policy = OverlayPolicy() if args.stage2 else DEMO_POLICY
     print(json.dumps({
         "valuation": asdict(packet),
         "policy": asdict(policy),

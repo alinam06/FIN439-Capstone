@@ -19,3 +19,13 @@ The assignment and handout say Editions A and B are retained for comparison and 
 - The dated packet now feeds the valuation headroom gate and stress calculations. The portfolio checks can independently block an overlay and unresolved implementation evidence keeps clearance at zero.
 - Six tests passed, and a Streamlit application-script check exercised the default case and a rejected unfundable trade. See the visible output for exact scope.
 - Outstanding: analyst approvals, independent README-only cold run, fresh locked experiment after the student's committed prediction, and the AI challenge and disposition. No claims of completed studio milestones or formal Edition A/B designation.
+
+## 2026-12-05 — Stage 3 guarded research prototype
+
+Started from clean local Stage 2 commit `53c69cb` and reproduced six existing tests before editing. Reread the assignment, 400-point rubric, checklist, handout and both studio guides. The prior technical checkpoints remain available without a new formal Edition designation.
+
+BoilerPortfolio now presents one buy-side workflow. Netflix supplies the issuer valuation and disclosures. A hypothetical funding trade shows the portfolio consequences. The committee evaluates the investment and the suitability of the decision-support system separately. The proposed return hurdle, liquidity reserve and portfolio loss limit are labeled policy assumptions. The valuation and trade math are preserved. The new incremental loss budget blocks the default position in addition to the existing valuation screen.
+
+The load-bearing entry point is `src/ai_review.py::request_challenge`. It sends a versioned public packet to Purdue GenAI Studio. Three tasks interpret disclosures, locate a contradiction or missing evidence, or translate a concern into a bounded scenario. Structural guards and human verification precede disposition. Only a separately approved scenario can change the active structural stress, and the new case needs fresh review. Original responses and review history are separately recorded and downloadable.
+
+Executed validation: 18 automated tests, including six original finance tests, two mocked Purdue transport tests and two Streamlit app-script tests. The Stage 2 and Stage 3 CLIs and installed dependency check passed. Real account access, a genuine response and student challenge, an independent cold run, and the student-authored GitHub pre-run lock remain pending. Next priorities after approval are genuine review, usability and reproducibility.

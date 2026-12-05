@@ -9,3 +9,7 @@ Source versions were checked against local Git HEADs and copied by commit at the
 | Project 2 `src/judgment.py::transition` and `src/committee.py::recommendation` | `src/integration.py::evaluate_overlay` | Reused the gross traded dollar fee convention and distinction between feasibility and clearance. Adapted trade math to fund fees with the equity sale and replaced the ETF/classroom policy with a separate issuer, portfolio and evidence screen. These functions were used as design references and are not direct imports. |
 
 The initial local Git checkpoint `8796157` contains the original calculation sources and the in-memory baseline results. See [assumptions](../data/sources-and-assumptions.md) and [Stage 2 validation](../outputs/stage2-validation.md).
+
+## Stage 3
+
+`src/integration.py` now accepts the Stage 3 demonstration policy while retaining the original Stage 2 policy and CLI reproduction switch. The core FCFF and portfolio math are unchanged. The proposal/approval path permits one bounded adjustment to the structural impairment assumptions, using the original forecast and portfolio functions. `src/ai_review.py` adds new evidence selection, qualitative review, response validation, and disposition. `src/review_view.py` keeps the workflow local and exports records. The original project repositories remain outside this build.

@@ -9,3 +9,14 @@
 | Weights and approvals | Fully funded long-only reference and post-cost candidate | Weight sum and funding sufficiency enforced. Modeled and cleared weights shown separately. | Unfunded or unauthorized position | Valuation, policy and evidence screens. Analyst owns assumptions and committee owns clearance. |
 
 Executed shared-input checks reject a wrong share basis and a ten-times close, and reject mismatched identity, timestamps, versions and calculation status. The app-script check verified that an invalid funding request removes the previous result. The synthetic propagation test checks the valuation-to-P&L link on a controlled test fixture. The designated experiment still requires the student's pre-run GitHub lock. A GenAI contradiction probe, independent verification, and a disposition for studio evidence remain pending.
+
+## Stage 3 interface additions
+
+| Interface | Expected contract | Actual behavior | Failure consequence | Repair or qualification |
+|---|---|---|---|---|
+| Financial case to GenAI | Only dated public evidence, classifications, active forecast, portfolio constraints and outputs | Canonical evidence hash binds model reply to current material inputs | Stale finding falsely supports approval | Recompute hash on changes and retain prior reports as historical review |
+| Response to analyst | Exact fields, known evidence IDs, finite bounded scenario and matching case | Same validator for API and manual routes. Narrative figures and scripted action directives rejected. | Fabricated number, bogus reference or compromised claim | Reject structural failures and require independent human verification even for valid schema. Guard cannot infer truth or detect every misleading paraphrase. |
+| Analyst to financial engine | Current valid scenario, accepted and verified, then explicitly executed | Only approved structural WACC uplift or forecast revenue-growth reduction runs | Unreviewed model or portfolio change | Check action, source verification, selected policy and limits. Preserve the original text and record scenario outcome. |
+| Review to system use | Open current or inherited issue blocks completed review | Manual or Purdue record with factual review required; approval remains unsaved human judgment | False readiness | Fresh case review after financial adjustment. Treat any valid unresolved finding as material pending disposition. |
+
+Mocked Purdue transport and synthetic manual workflow checks are executed. A real contradiction probe and student disposition are pending.
