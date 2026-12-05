@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.streamlit/secrets.toml
+*.pem
+*.key
+data/*
+!data/sources-and-assumptions.md
+outputs/*
+!outputs/stage2-baseline.md
+!outputs/stage2-validation.md
