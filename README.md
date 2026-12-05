@@ -20,29 +20,46 @@ python3.14 -m venv .venv
 
 On Windows, create the environment with `py -3.14` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`. Open Streamlit's printed local URL. The finance CLI prints Stage 3 by default. Add `--stage2` to reproduce the prior policy and its gate output.
 
-## Connect Purdue GenAI Studio
+## Connect Purdue GenAI Studio on macOS
 
-1. Sign into [Purdue GenAI Studio](https://genai.rcac.purdue.edu/) using your Purdue account. Open your avatar menu, go to **Settings → Account → API Keys**, and create and copy a key. Keep it on your computer.
-2. In a private terminal, set the key for the terminal session that will launch Streamlit. On macOS or another shell with Zsh, enter the following and paste your key at the hidden terminal prompt.
-
-   ```sh
-   read -rs 'GENAI_API_KEY?Purdue API key: '
-   export GENAI_API_KEY
-   ```
-
-   In PowerShell 7, use `$env:GENAI_API_KEY = Read-Host "Purdue API key" -MaskInput`. In Windows PowerShell 5, use `$env:GENAI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host "Purdue API key" -AsSecureString)).Password`.
-3. Start Streamlit from that terminal and click **Check Purdue connection and list model IDs** under **AI Research Copilot**. This calls the account model list, so no model ID is needed yet. Copy an available ID exactly. The model names in service documentation are examples. Availability depends on the account.
-4. Stop Streamlit with Ctrl+C, set `GENAI_MODEL` using the actual returned ID, and restart from the same terminal.
+1. For a python.org Python 3.14 installation missing its default trust store, run **Install Certificates.command** in Finder under **Applications → Python 3.14**, or run this once in Terminal. TLS verification stays enabled.
 
    ```sh
-   export GENAI_MODEL='REPLACE_WITH_ACCOUNT_MODEL_ID'
-   .venv/bin/python -m streamlit run app.py
+   open "/Applications/Python 3.14/Install Certificates.command"
    ```
 
-   In PowerShell use `$env:GENAI_MODEL = 'REPLACE_WITH_ACCOUNT_MODEL_ID'`. The application reads environment variables. The public `.env.example` lists the names and contains no values.
-5. Choose **Find missing evidence or a contradiction**, preview the packet, and click **Request Purdue research**. A model list confirms account authentication. A returned completion confirms the chat route. Guard success and your independent source review are separate checks.
+2. Keep `GENAI_API_KEY` and the exact account model ID in `GENAI_MODEL` in the ignored local `.env` file. In GenAI Studio the key is under **Settings → Account → API Keys**. The student confirmed `gpt-oss:120b` through the authenticated account model list. [Purdue RCAC API guide](https://docs.rcac.purdue.edu/services/genai/api/) · [Python on macOS](https://docs.python.org/3.14/using/mac.html)
+3. If checking a new environment, run the redacted diagnostic using the same Python as Streamlit. It makes comparison requests to both providers and can consume multiple Alpha Vantage calls. With connectivity established, use the single-symbol history check below for market data.
 
-**Troubleshooting.** A disabled request button indicates missing key or model settings. For denied access, check your Purdue account, key and model access. If a model request is rejected, recheck the account's exact model ID. For a timeout, check your connection or use the manual route. If rate limited, wait before retrying. See the [Purdue API guide](https://docs.rcac.purdue.edu/services/genai/api/). A credential-free model-list probe in the development environment failed during DNS resolution. Authenticated model listing and chat completion still require verification from your Purdue-connected session.
+   ```sh
+   .venv/bin/python -B tools/check_api_connectivity.py --completion
+   .venv/bin/python -m src.local_settings
+   ```
+
+   The launch command reads only the two Purdue settings as plain assignments, without executing `.env`. Existing terminal values take precedence. It starts Streamlit with those settings and can start the offline app when no key is configured. On macOS without a project virtual environment, use the same `python3.14` interpreter used for the successful diagnostic, with repository dependencies installed.
+4. Open the local Streamlit URL. Under **AI Research Copilot**, select **Find missing evidence or a contradiction**, review the exact prompt, and click **Request Purdue research** once. An actual response to this financial prompt is distinct from the earlier one-word transport smoke test.
+
+For a denied request, verify Purdue account and model access. For network, certificate or timeout errors, use the redacted diagnostic. The offline case and manual AI fallback remain available.
+
+## Optional private research snapshots
+
+The app reads existing snapshots from `private/research-data/` and never fetches them on startup. Snapshots are separate from the frozen January financial case, the AI evidence packet, and the case export.
+
+**Alpha Vantage.** Once the account's terms permit local use, make one monthly-history request with your existing private `ALPHAVANTAGE_API_KEY`. A successful symbol lookup does not establish monthly endpoint entitlement.
+
+```sh
+.venv/bin/python -m src.research_data NFLX
+```
+
+After NFLX succeeds and only if desired, run the same command for `VT` (global equity) and `LQD` (USD investment-grade corporate credit) individually. LQD is a credit proxy and cannot establish exposure to the entire investment-grade bond market. Each uncached symbol uses one request. A cached run makes zero network requests. Reserve `--refresh` for an intentional new capture and stop if Alpha Vantage reports a provider notice. No paid endpoint is required by the demo. The app excludes the open month and preserves the raw close, adjusted close and dividend separately. Later-adjusted observations cannot serve as the January executable price or a point-in-time backtest. Avoid adding dividends again to adjusted-close returns. Keep these snapshots local under applicable terms. [Alpha Vantage docs](https://www.alphavantage.co/documentation/) · [Usage limits](https://www.alphavantage.co/support/) · [Terms](https://www.alphavantage.co/terms_of_service/)
+
+**SEC EDGAR.** Add a local `SEC_USER_AGENT` with a project name and your real contact email in `.env`, for example `SEC_USER_AGENT="BoilerPortfolio YOUR_EMAIL_ADDRESS"` with the placeholder replaced. Then run:
+
+```sh
+.venv/bin/python -m src.research_data sec-nflx
+```
+
+This makes separate submissions and Company Facts requests on a cache miss. It checks the exact Netflix FY2025 10-K accession, acceptance instant, and annual USD fact periods before caching. It shows selected facts for source review and does not change DCF inputs. [SEC read APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) · [Fair access](https://www.sec.gov/about/developer-resources)
 
 ## Review a genuine AI finding
 
@@ -66,4 +83,4 @@ Purdue GenAI Studio provides qualitative AI review. Financial data come from the
 - [Source and assumptions ledger](data/sources-and-assumptions.md), [data-provider plan](docs/data-provider-plan.md), and [development history](docs/development-log.md).
 - [Evidence graph](docs/evidence-graph.md), [interface audit](docs/interface-audit.md), and [failure budget](docs/failure-budget.md).
 
-A real AI response and student challenge, independent README-only cold run, and the separate student-locked experiment remain pending.
+A real account-authenticated smoke-test completion was reported by the student. The case-specific AI finding and student challenge, authenticated monthly price retrieval, live SEC adapter check, independent README-only cold run, and student-locked experiment remain pending.

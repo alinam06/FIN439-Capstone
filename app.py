@@ -8,6 +8,7 @@ import streamlit as st
 from src.ai_review import prepare_evidence_packet
 from src.integration import DEMO_POLICY, benchmark_annual_metrics, case_assumptions, evaluate_overlay, historical_packet
 from src.review_view import research_copilot
+from src.research_data import DataUnavailable, SYMBOLS, read_snapshot
 from src.valuation import BASE, OPENING, SHARES
 
 
@@ -118,6 +119,37 @@ def committee_status(packet, policy, result, ai_ready):
         )
 
 
+def private_research_view():
+    with st.expander("Optional research data"):
+        st.caption("Local snapshots only. Later price retrievals are separate from the January decision and the Purdue evidence packet.")
+        prices = []
+        for symbol in SYMBOLS:
+            try:
+                snapshot = read_snapshot(symbol)
+            except DataUnavailable:
+                st.warning(f"{symbol}: private price snapshot is incompatible.")
+                continue
+            if snapshot is not None:
+                months = snapshot["months"]
+                prices.append({"Symbol": symbol, "Completed months": len(months), "First bar": months[0]["date"],
+                               "Last bar": months[-1]["date"], "Retrieval vintage": snapshot["retrieved_at"]})
+        if prices:
+            st.table(prices)
+        else:
+            st.caption("No local Alpha Vantage price snapshots available.")
+        try:
+            sec = read_snapshot("sec-nflx")
+        except DataUnavailable:
+            st.warning("Private SEC research snapshot is incompatible.")
+        else:
+            if sec is None:
+                st.caption("No local SEC facts snapshot available.")
+            else:
+                st.caption(f"SEC accession {sec['accession']} · Accepted {sec['accepted_at']}")
+                st.table([{"FY2025 fact": label, "USD millions": round(fact["usd"] / 1_000_000, 3)}
+                          for label, fact in sec["facts"].items()])
+
+
 def main():
     st.set_page_config(page_title="BoilerPortfolio")
     st.title("BoilerPortfolio — AI Investment Intelligence")
@@ -153,6 +185,7 @@ def main():
     st.download_button("Download financial case snapshot", json.dumps(snapshot, indent=2, ensure_ascii=False),
                        "boilerportfolio.financial-case.json", "application/json")
     st.caption("Snapshot contains the case inputs and outputs. AI review records are exported separately.")
+    private_research_view()
 
 
 if __name__ == "__main__":
