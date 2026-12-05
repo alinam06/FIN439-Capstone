@@ -29,3 +29,11 @@ BoilerPortfolio now presents one buy-side workflow. Netflix supplies the issuer 
 The load-bearing entry point is `src/ai_review.py::request_challenge`. It sends a versioned public packet to Purdue GenAI Studio. Three tasks interpret disclosures, locate a contradiction or missing evidence, or translate a concern into a bounded scenario. Structural guards and human verification precede disposition. Only a separately approved scenario can change the active structural stress, and the new case needs fresh review. Original responses and review history are separately recorded and downloadable.
 
 Executed validation: 18 automated tests, including six original finance tests, two mocked Purdue transport tests and two Streamlit app-script tests. The Stage 2 and Stage 3 CLIs and installed dependency check passed. Real account access, a genuine response and student challenge, an independent cold run, and the student-authored GitHub pre-run lock remain pending. Next priorities after approval are genuine review, usability and reproducibility.
+
+### 2026-12-05 — Stage 3 professor-demo follow-up
+
+Continued from `e8f8fb7`. Rechecked the current Purdue API reference and attempted an unauthenticated request to the official model-list endpoint. DNS resolution failed before any HTTP response in this environment. Neither a key nor a model ID was configured. Account-specific model listing and an authenticated chat completion therefore remain open.
+
+Reused the same Purdue request path, manual review, financial engines and case hash. Added distinct timeout, outage and incomplete-response handling, plus an app-script regression that proves a failed provider call preserves an approved case and previous records. Kept the financial data path on the frozen historical fixture. Added a versioned financial-case export separate from the AI review log, with restoration and provider ingestion reserved for later. The decision view identifies the price and risk conditions for reconsideration.
+
+Final follow-up validation passed 19 automated tests. The transport regressions remain mocked. No genuine AI result, locked experiment, cold-run claim, paid service, or final committee recommendation was added.

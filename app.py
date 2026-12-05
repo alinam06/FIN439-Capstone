@@ -1,6 +1,7 @@
 """Local Streamlit application for the Netflix demonstration."""
 
 from dataclasses import asdict, replace
+import json
 
 import streamlit as st
 
@@ -76,7 +77,7 @@ def financial_results(packet, policy, result, adjustment, baseline_packet, basel
         st.json({name: asdict(assumptions) for name, assumptions in case_assumptions(adjustment).items()})
 
 
-def committee_status(result, ai_ready):
+def committee_status(packet, policy, result, ai_ready):
     st.header("Committee review")
     disposition = "Hold at zero direct exposure" if result.cleared_weight == 0 else "Review cleared weight"
     st.write(f"Deterministic investment action preview — {disposition}.")
@@ -86,7 +87,25 @@ def committee_status(result, ai_ready):
         st.markdown("- Base valuation headroom is below the hurdle.")
     for reason in (*result.portfolio_failures, *result.evidence_gaps):
         st.markdown(f"- {reason}")
-    st.write("Reopen position review after the valuation and portfolio screens pass and implementation evidence is verified.")
+    with st.expander("What would reopen position review?", expanded=True):
+        if not result.valuation_passes:
+            base = next(case.value_per_share for case in packet.cases if case.name == "base")
+            hurdle_price = base / (1 + policy.minimum_headroom)
+            st.write(f"Valuation. At the current modeled base value and hurdle, a comparable price of "
+                     f"${hurdle_price:.2f} or lower would meet the screen. Re-run with verified price "
+                     "and disclosure timing before reconsidering.")
+        if "Incremental structural stress loss budget" in result.portfolio_failures:
+            loss = -result.stress[-1].incremental_pnl
+            limit = policy.max_incremental_stress_loss * policy.portfolio_value
+            st.write(f"Downside. The hypothetical position adds ${loss:,.0f} of structural loss against "
+                     f"a ${limit:,.0f} budget. Test a smaller purchase or another defensible funding "
+                     "plan under the approved stress assumptions.")
+        if "Direct issuer concentration cap" in result.portfolio_failures:
+            st.write("Concentration. Reduce the proposed weight to the approved direct cap and verify look-through exposure.")
+        if "Investment-grade bond floor" in result.portfolio_failures:
+            st.write("Bond floor. Verify eligible bond holdings and reconcile the allocation with the approved floor.")
+        st.write("Implementation. Verify eligible reserve assets, dated look-through, and execution costs and capacity. "
+                 "Resolve the standalone transaction scope and have the analyst approve the mandate.")
     ai_status = "Current challenges have recorded analyst dispositions." if ai_ready else "Pending or unresolved. System approval is blocked."
     st.write(f"AI review — {ai_status}")
     st.write("System-use recommendation — pending committee validation and analyst judgment.")
@@ -128,7 +147,12 @@ def main():
         return
     financial_results(packet, policy, result, adjustment, baseline_packet, baseline_result)
     ai_ready = research_copilot(evidence, baseline_version, policy)
-    committee_status(result, ai_ready)
+    committee_status(packet, policy, result, ai_ready)
+    snapshot = {"schema": "boilerportfolio-case-snapshot-v1", "base_case_version": baseline_version,
+                "active_case": evidence}
+    st.download_button("Download financial case snapshot", json.dumps(snapshot, indent=2, ensure_ascii=False),
+                       "boilerportfolio.financial-case.json", "application/json")
+    st.caption("Snapshot contains the case inputs and outputs. AI review records are exported separately.")
 
 
 if __name__ == "__main__":

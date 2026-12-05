@@ -13,3 +13,9 @@ The Stage 3 CLI reproduced the $86.12 reference close and $50.05 base value usin
 - The application-script tests exercised offline use, rejection of an unfundable trade, manual intake, human disposition, explicit scenario approval, changed-case review gating and stale state after input changes.
 - The existing finance checks, Stage 2 and Stage 3 JSON CLI runs, and `python3 -m pip check` passed.
 - No live Purdue request or genuine manual AI response was obtained. Student source review, independent browser cold run, and the designated student-locked experiment remain pending.
+
+## Professor-demo follow-up
+
+The December 5 follow-up suite passed **19 automated tests**. New mocked cases covered request timeouts, interrupted reads, malformed provider envelopes, and truncated completions. The Streamlit script regression injected a provider timeout after a synthetic approved scenario and verified that the scenario, prior research records, and result panel were preserved. The Stage 3 CLI still returned incremental structural P&L of −$183,613.40 and zero cleared weight.
+
+A credential-free request to the documented Purdue model-list endpoint failed at DNS in this environment. No authentication or chat completion was verified. The Purdue account model list and genuine analyst-reviewed AI evidence remain pending.

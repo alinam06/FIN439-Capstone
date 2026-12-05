@@ -42,7 +42,7 @@ On Windows, create the environment with `py -3.14` and replace `.venv/bin/python
    In PowerShell use `$env:GENAI_MODEL = 'REPLACE_WITH_ACCOUNT_MODEL_ID'`. The application reads environment variables. The public `.env.example` lists the names and contains no values.
 5. Choose **Find missing evidence or a contradiction**, preview the packet, and click **Request Purdue research**. A model list confirms account authentication. A returned completion confirms the chat route. Guard success and your independent source review are separate checks.
 
-**Troubleshooting.** A disabled request button indicates missing key or model settings. For denied access, check your Purdue account, key and model access. If a model request is rejected, recheck the account's exact model ID. For a timeout, check your connection or use the manual route. If rate limited, wait before retrying. See the [Purdue API guide](https://docs.rcac.purdue.edu/services/genai/api/). Live access was not verified during Stage 3.
+**Troubleshooting.** A disabled request button indicates missing key or model settings. For denied access, check your Purdue account, key and model access. If a model request is rejected, recheck the account's exact model ID. For a timeout, check your connection or use the manual route. If rate limited, wait before retrying. See the [Purdue API guide](https://docs.rcac.purdue.edu/services/genai/api/). A credential-free model-list probe in the development environment failed during DNS resolution. Authenticated model listing and chat completion still require verification from your Purdue-connected session.
 
 ## Review a genuine AI finding
 
@@ -53,6 +53,12 @@ On Windows, create the environment with `py -3.14` and replace `.venv/bin/python
 5. Download the private review log before closing the session. It preserves the prompt, original output, evidence, route, model, UTC receipt and review times, guard results, dispositions, and approved scenario execution. Inspect the log before sharing. Save private exports under the ignored `private/` directory if storing them in this repository.
 
 The manifest entry for the load-bearing AI call is `src/ai_review.py::request_challenge`. Its qualitative task is to link company disclosures to an independently testable weakness in the valuation or portfolio case. The system-use review stays pending when AI evidence is absent, stale or unresolved. The committee retains both decisions and live authorization remains zero.
+
+## Export a research case
+
+Use **Download financial case snapshot** to save the active historical inputs, mandate, source/model versions, and calculated outputs as versioned JSON. This is separate from the private AI review log. The schema provides a starting point for saved-case storage and restoration in Stage 4. Stage 3 keeps the working case in the session and offers explicit export.
+
+Purdue GenAI Studio provides qualitative AI review. Financial data come from the frozen, source-tagged January evidence. A Purdue connection failure leaves the active financial case, any approved comparison, and prior review records available.
 
 ## Evidence and pending checks
 

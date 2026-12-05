@@ -188,3 +188,25 @@ class MockedPurdueTests(unittest.TestCase):
         with patch.dict(os.environ, {"GENAI_API_KEY": ""}):
             with self.assertRaisesRegex(ai.ProviderError, "GENAI_API_KEY"):
                 ai.available_models()
+
+    @patch("src.ai_review.build_opener")
+    def test_timeout_malformed_and_truncated_responses(self, opener):
+        from http.client import IncompleteRead
+
+        for outcome, message in (
+            (TimeoutError("private details"), "timed out"),
+            (URLError(TimeoutError("private details")), "timed out"),
+            (IncompleteRead(b"private details"), "unreadable"),
+            (BytesIO(b"<html>private details</html>"), "unreadable"),
+            (BytesIO(b'{"choices":[[]]}'), "no completion text"),
+            (BytesIO(b'{"choices":[{"finish_reason":"length","message":{"content":"partial"}}]}'),
+             "incomplete completion"),
+        ):
+            if isinstance(outcome, Exception):
+                opener.return_value.open.side_effect = outcome
+            else:
+                opener.return_value.open.side_effect = None
+                opener.return_value.open.return_value = outcome
+            with self.subTest(message=message), self.assertRaisesRegex(ai.ProviderError, message) as caught:
+                ai.call_purdue("public packet")
+            self.assertNotIn("private details", str(caught.exception))

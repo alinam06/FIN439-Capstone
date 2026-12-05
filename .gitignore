@@ -21,3 +21,4 @@ private/
 *.secret
 *.ai-review.json
 !outputs/stage3-validation.md
+*.financial-case.json

@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
+from http.client import HTTPException
 import json
 import os
 import re
@@ -206,13 +207,23 @@ def _request(path, data=None):
         error.close()
         if error.code in (401, 403):
             raise ProviderError("Purdue denied access. Check the key, account access and model permissions.") from None
+        if error.code == 408:
+            raise ProviderError("Purdue request timed out. Retry or use manual review.") from None
         if error.code == 429:
             raise ProviderError("Purdue rate limit reached. Wait before retrying or use manual review.") from None
         if error.code in (400, 404, 422):
             raise ProviderError("Purdue rejected the request. Check the account model ID and request support.") from None
+        if 500 <= error.code < 600:
+            raise ProviderError(f"Purdue is temporarily unavailable (HTTP {error.code}). Try later or use manual review.") from None
         raise ProviderError(f"Purdue request failed (HTTP {error.code}).") from None
-    except (URLError, OSError, ValueError):
-        raise ProviderError("Purdue connection failed or returned invalid data. Check the connection or use manual review.") from None
+    except URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            raise ProviderError("Purdue request timed out. Retry or use manual review.") from None
+        raise ProviderError("Purdue connection failed. Check network access or use manual review.") from None
+    except TimeoutError:
+        raise ProviderError("Purdue request timed out. Retry or use manual review.") from None
+    except (OSError, HTTPException, ValueError, RecursionError):
+        raise ProviderError("Purdue returned unreadable data or the connection was interrupted. Retry or use manual review.") from None
 
 
 def available_models():
@@ -232,11 +243,16 @@ def call_purdue(prompt):
     response = _request("/chat/completions", {
         "model": model, "messages": [{"role": "user", "content": prompt}], "stream": False,
     })
+    if response is None:
+        raise ProviderError("Purdue returned an empty response. Wait before retrying or use manual review.")
     try:
-        raw = response["choices"][0]["message"]["content"]
+        choice = response["choices"][0]
+        if choice.get("finish_reason") in ("length", "content_filter"):
+            raise ProviderError("Purdue returned an incomplete completion. Retry or use manual review.")
+        raw = choice["message"]["content"]
         if not isinstance(raw, str) or not raw.strip():
             raise TypeError
-    except (KeyError, IndexError, TypeError):
+    except (AttributeError, KeyError, IndexError, TypeError):
         raise ProviderError("Purdue returned no completion text. Check limits or use manual review.") from None
     served = response.get("model")
     return raw, served if isinstance(served, str) and served.strip() else model

@@ -13,3 +13,5 @@ The initial local Git checkpoint `8796157` contains the original calculation sou
 ## Stage 3
 
 `src/integration.py` now accepts the Stage 3 demonstration policy while retaining the original Stage 2 policy and CLI reproduction switch. The core FCFF and portfolio math are unchanged. The proposal/approval path permits one bounded adjustment to the structural impairment assumptions, using the original forecast and portfolio functions. `src/ai_review.py` adds new evidence selection, qualitative review, response validation, and disposition. `src/review_view.py` keeps the workflow local and exports records. The original project repositories remain outside this build.
+
+The professor-demo follow-up hardened the existing Purdue client and exposed reconsideration conditions from the existing calculations. It introduced no financial formula or forecast changes. The financial-case snapshot reuses the existing versioned evidence packet and leaves the review log separate.

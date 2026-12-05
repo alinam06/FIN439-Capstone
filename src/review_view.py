@@ -31,6 +31,7 @@ def research_copilot(evidence, baseline_version, policy):
     st.caption(f"NFLX · {scope} · Case {version[:12]}")
     key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
     model = os.getenv("GENAI_MODEL", "").strip()
+    st.caption("Generative AI provider: Purdue GenAI Studio. Financial data: frozen historical evidence in this case.")
     st.write(f"Purdue key {'configured' if key_present else 'missing'}. "
              f"Model ID {'configured' if model else 'missing'}.")
     if state.get("purdue_completion_received"):
@@ -49,6 +50,7 @@ def research_copilot(evidence, baseline_version, policy):
                 st.warning("Purdue returned no model IDs for this account.")
         except ProviderError as error:
             st.error(str(error))
+            st.caption("The financial case remains available. Manual fallback uses the same evidence packet.")
 
     actions = [action for action in ACTIONS if not active or action != "propose_scenario"]
     action = st.selectbox("Research action", actions, format_func=LABELS.get, key=f"action-{version}")
@@ -67,6 +69,7 @@ def research_copilot(evidence, baseline_version, policy):
             st.rerun()
         except (ProviderError, ValueError) as error:
             st.error(str(error))
+            st.caption("The financial case and any prior review records remain available. Use manual fallback if needed.")
 
     with st.expander("Manual fallback"):
         st.write("Run the exact prompt in an actual GenAI service. Paste its unedited output and enter the exposed provider and model.")
