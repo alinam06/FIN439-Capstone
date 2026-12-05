@@ -1,5 +1,7 @@
 """BoilerPortfolio · one January decision and a separate later-vintage market workspace."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from src.data_view import data_validation
@@ -27,6 +29,7 @@ def commit_inputs(inputs, *, restored=False):
 
 def main():
     st.set_page_config(page_title="BoilerPortfolio", layout="wide", initial_sidebar_state="expanded")
+    st.html(Path(__file__).resolve().parent / ".streamlit" / "terminal.css")
     state = st.session_state
     inputs = state.setdefault("workspace_inputs", DEFAULT_INPUTS)
     baseline = calculate_case(inputs)
@@ -39,7 +42,8 @@ def main():
     with st.sidebar:
         st.title("BoilerPortfolio")
         st.caption("AI Investment Intelligence")
-        page = st.radio("Workspace navigation", PAGES, label_visibility="collapsed", key="workspace_page")
+        with st.container(key="terminal-nav", gap="small"):
+            page = st.radio("Workspace navigation", PAGES, label_visibility="collapsed", key="workspace_page")
         st.divider()
         st.caption("ACTIVE DECISION")
         st.write("Netflix · January 23, 2026")

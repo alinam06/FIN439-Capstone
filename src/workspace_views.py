@@ -18,8 +18,10 @@ def usd(value, decimals=0):
 
 
 def metrics(items):
-    for column, (label, value) in zip(st.columns(len(items)), items, strict=True):
-        column.metric(label, value, border=True)
+    for column, (label, value) in zip(st.columns(len(items), gap="small"), items, strict=True):
+        with column:
+            with st.container(border=True, key=f"terminal-metrics-{label}"):
+                st.metric(label, value)
 
 
 def table(rows, **formats):
@@ -57,13 +59,17 @@ def overview(case, baseline, adjustment):
                                 baseline.version if adjustment else None)
     decision, review = st.columns([1.25, 1])
     with decision:
-        with st.container(border=True):
+        with st.container(border=True, key="terminal-card-investment", gap="small"):
             st.caption("PROPOSED INVESTMENT ACTION")
+            if binding(case):
+                st.badge("Modeled gates blocked", color="red")
             st.subheader(action(case))
             st.write(f"Modeled eligible {result.modeled_eligible_weight:.2%} · Cleared weight {result.cleared_weight:.2%}")
     with review:
-        with st.container(border=True):
+        with st.container(border=True, key="terminal-card-review", gap="small"):
             st.caption("PROPOSED SYSTEM-USE RECOMMENDATION")
+            if not ready:
+                st.badge("Human review pending", color="orange")
             st.subheader("Defer pending verification" if not ready else "Pending committee judgment")
             st.write("System approval is blocked pending current AI review." if not ready else
                      "Current AI dispositions are recorded. Committee validation remains open.")
@@ -78,14 +84,14 @@ def overview(case, baseline, adjustment):
         st.warning(" · ".join(binding(case)))
     left, right = st.columns(2)
     with left:
-        with st.container(border=True):
+        with st.container(border=True, key="terminal-card-valuation"):
             st.subheader("Valuation against historical close")
-            st.altair_chart(charts.valuation_chart(packet), width="stretch")
+            st.altair_chart(charts.valuation_chart(packet), width="stretch", theme=None)
             st.caption("Dashed line indicates the January 23 regular-session close.")
     with right:
-        with st.container(border=True):
+        with st.container(border=True, key="terminal-card-allocation"):
             st.subheader("Reference and proposed allocation")
-            st.altair_chart(charts.allocation_chart(result), width="stretch")
+            st.altair_chart(charts.allocation_chart(result), width="stretch", theme=None)
             st.caption("Proposed weights reflect the funding trade and its cost.")
     with st.expander("What would reopen the decision?", expanded=True):
         decision_conditions(case)
@@ -143,7 +149,7 @@ def company(case, adjustment, apply):
     with tab1:
         left, right = st.columns([1, 1])
         with left:
-            st.altair_chart(charts.valuation_chart(case.packet), width="stretch")
+            st.altair_chart(charts.valuation_chart(case.packet), width="stretch", theme=None)
             table([{"Case": item.name.replace("_", " ").title(), "Excess-cash value/share": item.value_per_share,
                     "All-cash value/share": item.all_cash_value_per_share} for item in case.packet.cases],
                   **{column: st.column_config.NumberColumn(format="dollar") for column in
@@ -230,7 +236,7 @@ def portfolio(case, apply):
     left, right = st.columns(2)
     with left:
         st.subheader("Post-cost allocation")
-        st.altair_chart(charts.allocation_chart(result), width="stretch")
+        st.altair_chart(charts.allocation_chart(result), width="stretch", theme=None)
         table([{"Sleeve": name, "Reference": f"{before:.2%}", "Proposed": f"{after:.2%}"}
                for name, before, after in zip(("Global equity", "IG bonds", "Direct NFLX"),
                                               result.reference_weights, result.proposed_weights, strict=True)])
@@ -303,19 +309,19 @@ def market(case):
         st.subheader("Growth of $10,000")
         instrument_mode = st.segmented_control("Performance comparison", ["Portfolio paths", "Individual assets"], default="Portfolio paths")
         display = (dict(zip(research_data.SYMBOLS, asset_paths.T, strict=True)) if instrument_mode == "Individual assets" else paths)
-        st.altair_chart(charts.timeseries(window.dates, display, title="Portfolio or asset value", number_format="$,.0f"), width="stretch")
+        st.altair_chart(charts.timeseries(window.dates, display, title="Portfolio or asset value", number_format="$,.0f"), width="stretch", theme=None)
         stats = [{"Series": label, **{metric.replace("_", " ").title(): f"{value:.2%}"
                                      for metric, value in performance(values).items()}}
                  for label, values in (paths | dict(zip(research_data.SYMBOLS, asset_paths.T, strict=True))).items()]
         table(stats)
     with losses:
         st.altair_chart(charts.timeseries(window.dates, {name: drawdown(values) for name, values in paths.items()},
-                                          title="Drawdown from peak", number_format=".1%"), width="stretch")
+                                          title="Drawdown from peak", number_format=".1%"), width="stretch", theme=None)
     with matrices:
         metrics([(f"{symbol} realized volatility", f"{value:.2%}") for symbol, value in zip(research_data.SYMBOLS, vol, strict=True)])
         left, right = st.columns([.9, 1])
         with left:
-            st.altair_chart(charts.heatmap(research_data.SYMBOLS, correlation), width="stretch")
+            st.altair_chart(charts.heatmap(research_data.SYMBOLS, correlation), width="stretch", theme=None)
         with right:
             st.caption("Annualized sample covariance · decimal returns squared")
             st.dataframe(pd.DataFrame(covariance, index=research_data.SYMBOLS, columns=research_data.SYMBOLS).round(6), width="stretch")
@@ -352,7 +358,7 @@ def risk(case, held, adjustment, apply):
     portfolio_controls(case, apply)
     if adjustment:
         st.write(f"Approved structural sensitivity: {adjustment['driver']} · {adjustment['delta']:+.2f} percentage points.")
-    st.altair_chart(charts.stress_chart(held.result, case.result), width="stretch")
+    st.altair_chart(charts.stress_chart(held.result, case.result), width="stretch", theme=None)
     table([{"Scenario": a.scenario.replace("_", " ").title(), "Active reference P&L": a.reference_pnl,
             "Active funded P&L": a.proposed_pnl, "Held incremental P&L": h.incremental_pnl,
             "Active incremental P&L": a.incremental_pnl} for h, a in zip(held.result.stress, case.result.stress, strict=True)],

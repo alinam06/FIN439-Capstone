@@ -112,3 +112,13 @@ Use the same interpreter as the successful Stage 3B provider test if your enviro
 5. In **AI Research Copilot**, inspect the current case and exact prompt. Conduct and record the genuine financial review yourself. The redesign did not send a live request or complete a student approval.
 
 See [Stage 4 validation results](outputs/stage4-validation.md) for the executed tests, browser limitation, and remaining review.
+
+### Dark-terminal visual acceptance
+
+Restart Streamlit after a theme configuration change. At 100% browser zoom, check the dashboard in a laptop-sized window near 1280 × 800 and again near 1440 × 900:
+
+1. In **Executive Overview**, check the dark navy canvas, distinct left sidebar, teal active item, and eight slate cards. The proposed action, committee status, intrinsic value, binding gates and zero authorization should be readable before a long scroll. Check for ellipsis or horizontal overflow in the metric values.
+2. Visit all seven sidebar pages. Verify text, charts, tables and forms use the same palette and that the active navigation item changes. Muted red identifies failed gates, and amber identifies unresolved review or warnings. Text labels carry the meaning when color is unavailable.
+3. Open **Company Analysis** and change a supported valuation assumption. Return to Overview and verify the valuation and eligibility update. Hold a comparison in **Risk & Scenarios**, then use the sidebar's confirmed reset.
+4. On **Market Research**, switch 36/60 months, hover and zoom the charts, and check the axes, legend, drawdowns and risk matrices. Confirm the later retrieval date and adjusted-return label remain visible. With no private snapshots, check that the unavailable state replaces analytics cleanly.
+5. In **Data & Validation**, download and restore a case and check the resulting figures. A refresh requires explicit confirmation and should retain the last good cache on a failed request. In **AI Research Copilot**, distinguish local credential configuration from a completed request, and inspect source review and fallback before sending the genuine research request.

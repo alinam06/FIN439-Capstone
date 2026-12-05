@@ -1,0 +1,47 @@
+/* These selectors use the explicit Streamlit container keys declared by the app. */
+.st-key-terminal-nav label {
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    margin: 0;
+    padding: 0.35rem 0.55rem;
+    width: 100%;
+}
+
+.st-key-terminal-nav label:hover,
+.st-key-terminal-nav label:focus-within {
+    background: #172436;
+    border-color: #263449;
+}
+
+.st-key-terminal-nav label:has(input:checked) {
+    background: #172436;
+    border-color: #263449;
+    border-inline-start: 3px solid #5EEAD4;
+}
+
+.st-key-terminal-nav label:has(input:checked) p {
+    color: #5EEAD4;
+    font-weight: 650;
+}
+
+.st-key-terminal-card-investment,
+.st-key-terminal-card-review,
+.st-key-terminal-card-valuation,
+.st-key-terminal-card-allocation,
+[class*="st-key-terminal-metrics-"] {
+    background-color: #172436;
+    font-variant-numeric: tabular-nums;
+}
+
+.st-key-terminal-card-investment {
+    box-shadow: inset 3px 0 #2DB6AD;
+}
+
+.st-key-terminal-card-review {
+    box-shadow: inset 3px 0 #94A3B8;
+}
+
+.st-key-terminal-card-investment small,
+.st-key-terminal-card-review small {
+    color: #94A3B8;
+}

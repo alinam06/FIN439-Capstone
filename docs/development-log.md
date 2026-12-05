@@ -57,3 +57,9 @@ Built a separate monthly historical research engine and smoke-checked it on the 
 Replaced the single-page prototype with seven sidebar sections around one deterministic case. Added editable operating-case assumptions and portfolio funding, held versus active scenarios, and schema-validated restoration that recalculates from inputs. Reused the Purdue review and approval workflow, with case hashing covering the edited financial inputs. The read-only provider panel now supports deliberate refresh; failure retains the previous snapshot. Existing user-verified provider evidence remains intact.
 
 All 34 automated tests passed, retaining 25 original test cases and updating app-script selectors for the navigation. AppTest exercised all seven pages with the real cache. A browser visual check was blocked by macOS Computer Use permissions and the sandbox's refusal to bind a new local server. No live provider request, analyst disposition, official locked experiment or submission material was produced during Stage 4.
+
+### 2026-12-05 — Stage 4 dark-terminal design acceptance pass
+
+Applied the approved palette through native Streamlit dark theme settings and CSS scoped to the app's keyed sidebar and analytical card containers. Matched the Vega-Lite chart axes, grids, annotations, series and surfaces to the palette. Retained the shared January case, later-vintage charts, provider controls and review guardrails.
+
+Re-ran the 34 tests and all seven application pages, including both real-data return windows. Inspected chart specifications and contrast between primary text and main canvas, secondary text and cards, and the active navigation accent and sidebar. Browser visual acceptance remains open because the earlier macOS access and sandbox socket restrictions prevented visual QA. Added a laptop-width acceptance walkthrough to the README.

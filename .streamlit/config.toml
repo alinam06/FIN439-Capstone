@@ -1,20 +1,41 @@
 [theme]
-base = "light"
-primaryColor = "#06756D"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F0F4F8"
-textColor = "#14243A"
-borderColor = "#D9E2EC"
+base = "dark"
+primaryColor = "#2DB6AD"
+backgroundColor = "#0C1421"
+secondaryBackgroundColor = "#172436"
+textColor = "#F8FAFC"
+borderColor = "#263449"
+dataframeBorderColor = "#263449"
+dataframeHeaderBackgroundColor = "#172436"
+dataframeHeaderTextColor = "#94A3B8"
+redColor = "#F09A9D"
+redBackgroundColor = "#32202A"
+orangeColor = "#E6BD77"
+orangeBackgroundColor = "#30271D"
+yellowColor = "#E6BD77"
+yellowBackgroundColor = "#30271D"
+chartCategoricalColors = ["#2DB6AD", "#83ACEA", "#94A3B8", "#B3B1E7", "#71C2DA"]
+font = "sans serif"
+baseFontSize = 14
+metricValueFontSize = "1.65rem"
+metricValueFontWeight = 650
+headingFontSizes = ["1.95rem", "1.4rem", "1.13rem"]
+headingFontWeights = [700, 650, 600]
+baseRadius = "0.55rem"
+paddingTop = "0.75rem"
+paddingBottom = "2rem"
 showWidgetBorder = true
 showSidebarBorder = true
-font = "sans serif"
 
 [theme.sidebar]
-backgroundColor = "#102035"
-secondaryBackgroundColor = "#1A304B"
-textColor = "#EDF3F8"
-primaryColor = "#6EDACE"
-borderColor = "#304661"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#172436"
+textColor = "#F8FAFC"
+primaryColor = "#5EEAD4"
+borderColor = "#263449"
+headingFontSizes = ["1.58rem", "1.3rem"]
+paddingTop = "0.8rem"
+paddingBottom = "1rem"
 
 [browser]
 gatherUsageStats = false

@@ -3,18 +3,21 @@
 import altair as alt
 import pandas as pd
 
-NAVY = "#1D3D61"
-SLATE = "#667E97"
-TEAL = "#078579"
-CHARCOAL = "#23354B"
-RED = "#AE3E45"
-PALETTE = [NAVY, TEAL, SLATE, "#8B70A6", "#BB7048"]
+CARD = "#172436"
+BORDER = "#263449"
+TEXT = "#F8FAFC"
+SLATE = "#94A3B8"
+TEAL = "#2DB6AD"
+BLUE = "#83ACEA"
+PALETTE = [TEAL, BLUE, SLATE, "#B3B1E7", "#71C2DA"]
 
 
 def finish(chart, height=245):
-    return (chart.properties(height=height).configure_view(stroke=None)
-            .configure_axis(labelColor=CHARCOAL, titleColor=CHARCOAL, gridColor="#E5EDF3")
-            .configure_legend(labelColor=CHARCOAL, titleColor=CHARCOAL))
+    return (chart.properties(height=height).configure(background=CARD)
+            .configure_view(stroke=None)
+            .configure_axis(labelColor=SLATE, titleColor=TEXT, gridColor=BORDER,
+                            domainColor=SLATE, tickColor=SLATE, labelFontSize=11)
+            .configure_legend(labelColor=TEXT, titleColor=TEXT, labelFontSize=11))
 
 
 def valuation_chart(packet):
@@ -28,7 +31,7 @@ def valuation_chart(packet):
         tooltip=["Case:N", alt.Tooltip("USD/share:Q", format="$,.2f")],
     )
     quote = alt.Chart(pd.DataFrame({"Quote": [packet.price]})).mark_rule(
-        color=NAVY, strokeDash=[5, 4], size=2
+        color=TEXT, strokeDash=[5, 4], size=2
     ).encode(x="Quote:Q", tooltip=[alt.Tooltip("Quote:Q", title="Historical close", format="$,.2f")])
     return finish(bars + quote, 180)
 
@@ -43,7 +46,7 @@ def allocation_chart(result):
     chart = alt.Chart(data).mark_bar(size=28, cornerRadiusEnd=3).encode(
         y=alt.Y("Portfolio:N", title=None, sort=["Reference", "Proposed"]),
         x=alt.X("Weight:Q", axis=alt.Axis(format=".0%"), scale=alt.Scale(domain=[0, 1])),
-        color=alt.Color("Sleeve:N", scale=alt.Scale(domain=names, range=[NAVY, SLATE, TEAL]),
+        color=alt.Color("Sleeve:N", scale=alt.Scale(domain=names, range=[BLUE, SLATE, TEAL]),
                         legend=alt.Legend(orient="bottom", title=None)),
         order=alt.Order("Order:Q"),
         tooltip=["Portfolio:N", "Sleeve:N", alt.Tooltip("Weight:Q", format=".2%")],
@@ -73,12 +76,12 @@ def heatmap(labels, matrix):
         x=alt.X("Column:N", title=None, sort=list(labels), axis=alt.Axis(labelAngle=0)),
         y=alt.Y("Row:N", title=None, sort=list(labels)),
     )
-    cells = base.mark_rect(cornerRadius=4, stroke="white", strokeWidth=2).encode(
-        color=alt.Color("Correlation:Q", scale=alt.Scale(domain=[-1, 0, 1], range=["#e3bac0", "#f2f6fa", "#88c7bf"]),
+    cells = base.mark_rect(cornerRadius=4, stroke=BORDER, strokeWidth=2).encode(
+        color=alt.Color("Correlation:Q", scale=alt.Scale(domain=[-1, 0, 1], range=["#4F467B", CARD, "#276C68"]),
                         legend=None),
         tooltip=["Row:N", "Column:N", alt.Tooltip("Correlation:Q", format=".3f")],
     )
-    text = base.mark_text(color=CHARCOAL, fontSize=15).encode(text=alt.Text("Correlation:Q", format=".2f"))
+    text = base.mark_text(color=TEXT, fontSize=15).encode(text=alt.Text("Correlation:Q", format=".2f"))
     return finish(cells + text, 245)
 
 

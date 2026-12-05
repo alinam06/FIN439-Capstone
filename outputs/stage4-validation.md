@@ -17,3 +17,7 @@ Asset returns use close-to-close adjusted price ratios. Sample covariance and vo
 - Streamlit AppTest exercised all seven sections, including Market Research with the real private cache. The default result and credential-free and missing-data states were also exercised. Stage 3B recorded successful live provider responses reported by the student. Stage 4 did not repeat those provider calls.
 - Browser visual QA and an independent README-only cold run remain open. The local sandbox denied a new Streamlit socket bind, and macOS Computer Use permission was unavailable for the existing browser. See the README walkthrough.
 - The genuine case-specific Purdue response and student disposition, final committee decisions, and official Locked Changed-Input experiment remain pending.
+
+## Dark-terminal acceptance pass
+
+All 34 tests passed again after applying the dark theme. AppTest checked every page, default zero authorization, and both real-cache chart windows. Chart specifications use the same navy analytical surface as the controls. Selected color pairs measured 17.64:1 for primary text on the canvas, 6.10:1 for secondary text on a card, and 12.66:1 for the teal navigation accent on the sidebar. These checks validate the supplied colors and rendered app structure. Layout, fit, chart interactivity and scrolling at laptop viewport sizes still require the visual walkthrough in the README.
