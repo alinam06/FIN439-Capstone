@@ -45,3 +45,54 @@
 .st-key-terminal-card-review small {
     color: #94A3B8;
 }
+
+/* Fixed-height independent tracks. Labels flow below the tracks at narrow widths. */
+.allocation-panel {
+    display: grid;
+    gap: 1.05rem;
+}
+.allocation-row {
+    min-width: 0;
+}
+.allocation-row h4 {
+    margin: 0 0 .35rem;
+    padding: 0;
+    font-size: .9rem;
+}
+.allocation-bar {
+    display: flex;
+    height: 1.5rem;
+    border-radius: .36rem;
+    overflow: hidden;
+    background: #263449;
+}
+.allocation-bar span {
+    display: block;
+    flex: none;
+    height: 100%;
+}
+.allocation-bar span + span {
+    box-shadow: inset 1px 0 #172436;
+}
+.allocation-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .95rem;
+    margin-top: .45rem;
+    color: #CBD5E1;
+    font-size: .8rem;
+}
+.allocation-legend span {
+    white-space: nowrap;
+}
+.allocation-legend i {
+    display: inline-block;
+    width: .58rem;
+    height: .58rem;
+    border-radius: .14rem;
+    margin-inline-end: .32rem;
+}
+.allocation-legend strong {
+    color: #F8FAFC;
+    font-variant-numeric: tabular-nums;
+}

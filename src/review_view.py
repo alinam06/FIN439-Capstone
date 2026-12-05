@@ -11,7 +11,7 @@ from src.integration import ValuationInputs
 
 from src.ai_review import (
     ACTIONS, ProviderError, apply_approved_scenario, available_models, build_prompt,
-    configured_model, import_manual_response, prepare_evidence_packet, preview_scenario, record_disposition,
+    configured_model, correct_citation_placement, import_blocked_turn, import_manual_response, prepare_evidence_packet, preview_scenario, record_disposition,
     request_challenge, research_question, system_review_ready,
 )
 
@@ -31,12 +31,12 @@ def research_copilot(evidence, baseline_version, policy):
     parent = baseline_version if active is not None else None
     scope = "Analyst-approved stress comparison" if active else "Historical base case"
     thread = state.setdefault("research_thread", 1)
-    headline, control = st.columns([3, 1])
+    headline, control = st.columns([2.2, 1])
     with headline:
         st.caption(f"Netflix · {scope} · Evidence {version[:12]}")
         st.write("Purdue GenAI Studio · Frozen SEC filing, January reference price, valuation and funded risk")
     with control:
-        if st.button("New research conversation"):
+        if st.button("New conversation", width="stretch"):
             state.research_thread += 1
             st.rerun()
     key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
@@ -125,6 +125,17 @@ def research_copilot(evidence, baseline_version, policy):
                 else:
                     st.rerun()
 
+    with st.expander("Open a blocked research turn"):
+        st.caption("Load the latest blocked Purdue turn from an exported review log for this exact case. "
+                   "Archived turns do not count as live calls and cannot apply a scenario.")
+        uploaded = st.file_uploader("Private review log", type="json", key="blocked-turn-archive")
+        if st.button("Open blocked turn", disabled=uploaded is None):
+            try:
+                records.append(import_blocked_turn(uploaded.getvalue(), evidence, thread))
+            except (ValueError, UnicodeError) as error:
+                st.error(str(error))
+            else:
+                st.rerun()
     if records:
         _review_finding(records, events, evidence, baseline_version, policy, thread)
     return system_review_ready(records, version, parent)
@@ -167,10 +178,14 @@ def _review_finding(records, events, evidence, baseline_version, policy, thread)
                     value, unit, source, label = row.evidence["evidence"]["CASE-METRICS"]["metrics"][metric]
                     st.text(f"{label}: {value:,.2f} {unit} · {source}")
             else:
-                st.warning("The structured response did not pass validation. It is preserved for inspection.")
+                st.warning("Unverified response. Review and scenario approval are blocked.")
+                with st.expander("Read original unverified output", expanded=True):
+                    st.code(row.raw_response, language="text", wrap_lines=True)
             st.caption(f"Guard result — {row.guard_result}")
+        if getattr(row, "normalization", ()):
+            st.caption("Citation handling: " + " ".join(row.normalization))
         with st.expander("Original response, cited sources, and exact sent prompt"):
-            st.code(row.raw_response, language="text")
+            st.code(row.raw_response, language="text", wrap_lines=True)
             if row.finding:
                 for key in row.finding["evidence_ids"]:
                     item = row.evidence["evidence"][key]
@@ -181,8 +196,22 @@ def _review_finding(records, events, evidence, baseline_version, policy, thread)
             st.code(row.prompt, language="text")
         if row.case_version != version:
             st.warning("This record applies to a prior case. It cannot be approved or applied here.")
-        elif row.finding:
+        elif row.finding and row.route != "imported_archive":
             _record_review(row, index, records, events, evidence, baseline_version, policy)
+        elif row.finding:
+            st.info("Archive replay passed the guard. It remains historical evidence without live review or scenario privileges.")
+        elif "is a metric ID" in row.guard_result:
+            if st.button("Correct citation placement", key=f"correct-citations-{index}"):
+                try:
+                    corrected = correct_citation_placement(row, evidence)
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    records[index] = corrected
+                    events.append({"record": index + 1, "event": "exact_citation_correction",
+                                   "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                                   "changes": corrected.normalization})
+                    st.rerun()
     else:
         st.caption("This conversation has no turns yet. Previous conversations are still in the research log.")
     export = {"records": [asdict(item) for item in records], "events": events}

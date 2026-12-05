@@ -52,39 +52,36 @@ def allocation_segments(result):
 
 
 def allocation_chart(result):
-    names = ["Global equity", "IG bonds", "Direct NFLX"]
-    axis = alt.Axis(values=[0, .25, .5, .75, 1], format=".0%", tickSize=3, labelPadding=5)
-    base = alt.Chart(pd.DataFrame(allocation_segments(result))).encode(
-        y=alt.Y("Portfolio:N", title=None, sort=["Reference", "Proposed"],
-                scale=alt.Scale(paddingInner=.43, paddingOuter=.25),
-                axis=alt.Axis(labelLimit=110, labelPadding=9)),
-    )
-    bars = base.mark_bar(stroke=CARD, strokeWidth=1).encode(
-        x=alt.X("Start:Q", title=None, axis=axis, scale=alt.Scale(domain=[0, 1], nice=False)),
-        x2="End:Q",
-        color=alt.Color("Sleeve:N", scale=alt.Scale(domain=names, range=[BLUE, SLATE, TEAL]),
-                        legend=alt.Legend(orient="bottom", direction="horizontal", columns=2, title=None,
-                                          labelLimit=130, offset=12, columnPadding=14)),
-        tooltip=["Portfolio:N", "Sleeve:N", alt.Tooltip("Weight:Q", format=".2%")],
-    )
-    # Narrow bands are exact in hover and in the submitted allocation table.
-    labels = base.transform_filter("datum.Weight >= 0.13").mark_text(color="#0C1421", fontSize=12,
-                                                                       fontWeight=600).encode(
-        x=alt.X("Middle:Q", title=None, scale=alt.Scale(domain=[0, 1], nice=False)),
-        text=alt.Text("Weight:Q", format=".1%"))
-    return finish(bars + labels, 94)
+    """Two native HTML rows, without coupled axes, legends, or overlay labels."""
+    names = ("Global equity", "IG bonds", "Direct NFLX")
+    colors = (BLUE, SLATE, TEAL)
+    rows = []
+    for label, weights in (("Reference", result.reference_weights), ("Proposed", result.proposed_weights)):
+        segments, legend = [], []
+        for name, color, weight in zip(names, colors, weights, strict=True):
+            percent = f"{weight:.2%}"
+            if weight > 0:
+                segments.append(f'<span title="{name}: {percent}" '
+                                f'style="width:{weight:.8%};background:{color}"></span>')
+            legend.append(f'<span><i style="background:{color}"></i>{name} <strong>{percent}</strong></span>')
+        rows.append(f'<div class="allocation-row"><h4>{label}</h4>'
+                    f'<div class="allocation-bar" aria-hidden="true">{"".join(segments)}</div>'
+                    f'<div class="allocation-legend">{"".join(legend)}</div></div>')
+    return f'<div class="allocation-panel" aria-label="Reference and proposed portfolio weights">{"".join(rows)}</div>'
 
 
 def loss_budget_chart(loss, budget):
-    data = pd.DataFrame({"Measure": ["Structural loss", "Risk budget"], "USD": [loss, budget]})
-    chart = alt.Chart(data).mark_bar(size=17, cornerRadiusEnd=3).encode(
-        y=alt.Y("Measure:N", title=None, sort=["Structural loss", "Risk budget"]),
+    data = pd.DataFrame({"Measure": ["Incremental loss", "Loss budget", "Over budget"],
+                         "USD": [loss, budget, max(loss - budget, 0)]})
+    chart = alt.Chart(data).mark_bar(size=15, cornerRadiusEnd=3).encode(
+        y=alt.Y("Measure:N", title=None, sort=["Incremental loss", "Loss budget", "Over budget"],
+                axis=alt.Axis(labelLimit=130, labelPadding=8)),
         x=alt.X("USD:Q", title=None, axis=alt.Axis(format="$~s", tickCount=4), scale=alt.Scale(zero=True)),
-        color=alt.condition("datum.Measure === 'Structural loss'",
-                            alt.value("#F09A9D" if loss > budget else TEAL), alt.value(SLATE)),
+        color=alt.condition(f"datum.Measure === 'Loss budget' || {str(loss <= budget).lower()}",
+                            alt.value(SLATE), alt.value("#F09A9D")),
         tooltip=["Measure:N", alt.Tooltip("USD:Q", format="$,.2f")],
     )
-    return finish(chart, 82)
+    return finish(chart, 98)
 
 
 def timeseries(dates, paths, *, title, number_format, height=275):

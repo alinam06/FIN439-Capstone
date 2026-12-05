@@ -99,7 +99,7 @@ class ResearchAppTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertIn('Previous same-case questions: ["How strong is reported operating performance?"]', sent[1][1]["messages"][0]["content"])
         self.assertNotIn(finding(evidence)["concern"], sent[1][1]["messages"][0]["content"])
-        next(button for button in app.button if button.label == "New research conversation").click().run()
+        next(button for button in app.button if button.label == "New conversation").click().run()
         self.assertEqual(len(app.session_state["research_records"]), 2)
         self.assertEqual(app.text_input[0].value, "")
         self.assertIsNone(app.session_state.get("approved_scenario"))
@@ -120,8 +120,10 @@ class ProductTests(unittest.TestCase):
                 self.assertAlmostEqual(segment["End"] - segment["Start"], weight)
                 start += weight
             self.assertAlmostEqual(start, 1)
-        spec = charts.allocation_chart(result).to_dict()
-        self.assertEqual(spec["layer"][0]["encoding"]["y"]["sort"], ["Reference", "Proposed"])
+        markup = charts.allocation_chart(result)
+        self.assertEqual(markup.count('class="allocation-bar"'), 2)
+        self.assertLess(markup.index("<h4>Reference"), markup.index("<h4>Proposed"))
+        self.assertIn(f"Direct NFLX: {result.proposed_weights[-1]:.2%}", markup)
 
     def test_comparatives_and_stale_label(self):
         facts, reconciled = reported_facts(None)
