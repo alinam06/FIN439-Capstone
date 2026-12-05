@@ -12,7 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from src.assumptions import ANNUAL_COST
 from src.integration import (
-    SCENARIO_BOUNDS, benchmark_annual_metrics, case_assumptions, evaluate_overlay,
+    SCENARIO_BOUNDS, ValuationInputs, benchmark_annual_metrics, case_assumptions, evaluate_overlay,
     historical_packet, validate_adjustment,
 )
 
@@ -40,9 +40,10 @@ def _json(data):
                       default=lambda value: value.isoformat())
 
 
-def prepare_evidence_packet(packet, policy, result, adjustment=None):
+def prepare_evidence_packet(packet, policy, result, adjustment=None, valuation_inputs=None):
     """Build the bounded, credential-free context sent to Purdue or exported locally."""
     _, benchmark_net, benchmark_vol = benchmark_annual_metrics()
+    valuation_inputs = valuation_inputs or ValuationInputs()
     packet = json.loads(_json(asdict(packet)))
     evidence = {
         "NETFLIX-CONTENT": {
@@ -71,8 +72,9 @@ def prepare_evidence_packet(packet, policy, result, adjustment=None):
         },
         "FORECAST": {
             "class": "analyst assumptions",
-            "scenarios": {name: asdict(case) for name, case in case_assumptions(adjustment).items()},
+            "scenarios": {name: asdict(case) for name, case in case_assumptions(adjustment, valuation_inputs).items()},
             "active_adjustment": adjustment,
+            "valuation_inputs": asdict(valuation_inputs),
             "scope": "Standalone. WBD cash flows, financing and synergies excluded. Distributions are model assumptions.",
         },
         "BRIDGE": {
@@ -82,10 +84,10 @@ def prepare_evidence_packet(packet, policy, result, adjustment=None):
         },
         "POLICY": {
             "class": "illustrative investment policy", **asdict(policy),
-            "horizon_years": 5, "rebalance": "Annually or on material policy breach",
+            "rebalance": "Annually or on material policy breach",
             "sleeves": ["global equity", "investment-grade bonds", "direct Netflix"],
-            "funding": "Global equity funds both the NFLX buy and gross turnover fees",
-            "liquidity": "No separate reserve dollars in the 60/40. Eligible holdings or redesign required.",
+            "funding": f"{policy.funding_sleeve} funds both the NFLX buy and gross turnover fees",
+            "liquidity": "No separate reserve dollars in the reference allocation. Eligible holdings or redesign required.",
             "annual_return_objective": "Aspirational annual net target. No annual NFLX overlay forecast.",
         },
         "PORTFOLIO": {
@@ -332,7 +334,8 @@ def apply_approved_scenario(record, evidence, policy):
     finding = validate_response(record.raw_response, evidence, record.action)
     adjustment = finding["adjustment"]
     reserve = evidence["evidence"]["BRIDGE"]["valuation"]["operating_cash_millions"]
-    packet = historical_packet(reserve, adjustment=adjustment)
+    valuation_inputs = ValuationInputs(**evidence["evidence"]["FORECAST"]["valuation_inputs"])
+    packet = historical_packet(reserve, adjustment=adjustment, valuation_inputs=valuation_inputs)
     return adjustment, packet, evaluate_overlay(packet, policy)
 
 

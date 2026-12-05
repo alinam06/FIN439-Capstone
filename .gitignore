@@ -22,3 +22,4 @@ private/
 *.ai-review.json
 !outputs/stage3-validation.md
 *.financial-case.json
+!outputs/stage4-validation.md

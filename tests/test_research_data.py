@@ -123,12 +123,14 @@ class OptionalDataAppTests(unittest.TestCase):
         ]
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         app = AppTest.from_file(str(app_path)).run()
+        app.radio(key="workspace_page").set_value("Data & Validation").run()
         self.assertFalse(app.exception)
-        self.assertTrue(any("VT: private price snapshot" in item.value for item in app.warning))
+        self.assertTrue(any("VT: private snapshot" in item.value for item in app.warning))
         baseline = evaluate_overlay(historical_packet(), DEMO_POLICY)
         exported = next(button for button in app.get("download_button")
                         if button.proto.label == "Download financial case snapshot")
         self.assertTrue(exported.proto.url)
         self.assertAlmostEqual(baseline.stress[-1].incremental_pnl, -183613.40033698693)
+        app.radio(key="workspace_page").set_value("Executive Overview").run()
         self.assertTrue(any("Cleared weight 0.00%" in item.value for item in app.markdown))
         network.assert_not_called()

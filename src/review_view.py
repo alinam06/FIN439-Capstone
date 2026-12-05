@@ -7,6 +7,8 @@ import os
 
 import streamlit as st
 
+from src.integration import ValuationInputs
+
 from src.ai_review import (
     ACTIONS, ProviderError, apply_approved_scenario, available_models, build_prompt,
     import_manual_response, prepare_evidence_packet, record_disposition, request_challenge, system_review_ready,
@@ -26,12 +28,15 @@ def research_copilot(evidence, baseline_version, policy):
     version = evidence["case_version"]
     active = state.get("approved_scenario")
     parent = baseline_version if active is not None else None
-    st.header("AI Research Copilot")
     scope = "Analyst-approved stress comparison" if active else "Historical base case"
     st.caption(f"NFLX · {scope} · Case {version[:12]}")
     key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
     model = os.getenv("GENAI_MODEL", "").strip()
     st.caption("Generative AI provider: Purdue GenAI Studio. Financial data: frozen historical evidence in this case.")
+    if model and model != os.getenv("GENAI_API_KEY", "").strip() and model in state.get("purdue_models", ()):
+        st.caption(f"Session-verified model: {model}")
+    elif model == "gpt-oss:120b":
+        st.caption("Configured model: gpt-oss:120b")
     st.write(f"Purdue key {'configured' if key_present else 'missing'}. "
              f"Model ID {'configured' if model else 'missing'}.")
     if state.get("purdue_completion_received"):
@@ -42,6 +47,7 @@ def research_copilot(evidence, baseline_version, policy):
         try:
             ids = available_models()
             if ids:
+                state.purdue_models = ids
                 st.success("Purdue returned account model IDs. This checks account access.")
                 st.code("\n".join(ids))
                 if model and model not in ids:
@@ -142,7 +148,8 @@ def _record_review(row, index, records, events, evidence, baseline_version, poli
             except (ValueError, ArithmeticError) as error:
                 st.error(str(error))
             else:
-                updated = prepare_evidence_packet(packet, policy, result, adjustment)
+                inputs = ValuationInputs(**evidence["evidence"]["FORECAST"]["valuation_inputs"])
+                updated = prepare_evidence_packet(packet, policy, result, adjustment, inputs)
                 state.approved_scenario = {"parent": baseline_version, "adjustment": adjustment}
                 events.append({"record": index + 1, "event": "scenario_executed", "source_case": row.case_version,
                                "result_case": updated["case_version"], "at": datetime.now(UTC).isoformat(timespec="seconds"),

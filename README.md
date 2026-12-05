@@ -80,7 +80,35 @@ Purdue GenAI Studio provides qualitative AI review. Financial data come from the
 ## Evidence and pending checks
 
 - [Stage 3 executed output](outputs/stage3-validation.md), [Stage 2 original evidence](outputs/stage2-validation.md), and [starting evidence](outputs/stage2-baseline.md).
-- [Source and assumptions ledger](data/sources-and-assumptions.md), [data-provider plan](docs/data-provider-plan.md), and [development history](docs/development-log.md).
+- [Source and assumptions ledger](data/sources-and-assumptions.md), [data-provider plan](docs/data-provider-plan.md), [Stage 4 financial data plan](docs/stage4-financial-data-plan.md), and [development history](docs/development-log.md).
 - [Evidence graph](docs/evidence-graph.md), [interface audit](docs/interface-audit.md), and [failure budget](docs/failure-budget.md).
 
-A real account-authenticated smoke-test completion was reported by the student. The case-specific AI finding and student challenge, authenticated monthly price retrieval, live SEC adapter check, independent README-only cold run, and student-locked experiment remain pending.
+A real account-authenticated smoke-test completion was reported by the student. The student also verified live monthly retrieval for NFLX, VT and LQD and the exact-accession SEC snapshot. The case-specific AI finding and student challenge, independent README-only cold run, and student-locked experiment remain pending.
+
+## Stage 4 workspace
+
+From this folder, use the Python environment where the pinned packages are installed:
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m src.local_settings
+```
+
+Use the same interpreter as the successful Stage 3B provider test if your environment is outside `.venv`. For the offline case, launch with `.venv/bin/python -m streamlit run app.py` without setting provider credentials. Open the local URL printed by Streamlit.
+
+- **Executive Overview** puts the proposed action, system-use status, binding limits, price versus valuation and allocation up front.
+- **Company Analysis** shows reconciled filing facts, operating and cash flow margins, forecast statements, cash bridges, sensitivity, and editable operating-case assumptions.
+- **Portfolio Intelligence** edits the mandate, reference and funding trade. **Risk & Scenarios** compares the active calculation with a held scenario. These pages share the same inputs as the Overview and AI evidence.
+- **Market Research** consumes private adjusted closes for separate 36- and 60-return windows, historical risk, and a funded VT/LQD comparison. Starting allocation is retrospective. The proxy uses global equity and U.S. investment-grade corporate bonds. The January decision has its own untouched data boundary.
+- **AI Research Copilot** retains the current case version, guard checks, human disposition and explicit scenario approval. Manual fallback and separate review logs are available.
+- **Data & Validation** shows provider and cache status and supports confirmed, per-dataset refresh. Version-two January case files restore validated inputs and recalculate. Case export includes results for review. An imported result or AI approval does not grant clearance. The sidebar reset requires confirmation.
+
+### Browser walkthrough
+
+1. Open **Executive Overview**. The default case should show a **$86.12** close, **$50.05** base valuation, **−$183,613.40** incremental structural P&L, and **$0 live authorization**.
+2. In **Risk & Scenarios**, hold the active case, then adjust an illustrative position or sleeve shock. Check the held-versus-active comparison and return to the Overview to confirm propagation. Use the sidebar confirmation to reset.
+3. Open **Market Research** and switch from 36 to 60 months. With the private snapshots available you should see 37 and 61 aligned prices, respectively, charts with hover and zoom, and risk matrices. An offline reviewer without snapshots gets the unavailable state and can continue through the January pages.
+4. Open **Data & Validation**, export a case file, edit a mandate input, then restore the export to verify deterministic recalculation. The private AI review log is handled separately. Avoid a live refresh unless you intend to consume a provider request.
+5. In **AI Research Copilot**, inspect the current case and exact prompt. Conduct and record the genuine financial review yourself. The redesign did not send a live request or complete a student approval.
+
+See [Stage 4 validation results](outputs/stage4-validation.md) for the executed tests, browser limitation, and remaining review.

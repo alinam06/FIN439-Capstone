@@ -1,6 +1,6 @@
 # Financial data provider plan
 
-Keep the January historical case frozen. Any future current-data case needs its own cutoff, source versions, and review. No market-data connectors run in Stage 3.
+Keep the January historical case frozen. Any future current-data case needs its own cutoff, source versions, and review. Stage 3B provides explicit CLI retrieval and a read-only local snapshot panel.
 
 | Need | Candidate and access | Timing, licensing and reproducibility |
 |---|---|---|
@@ -17,4 +17,4 @@ Stage 4 design boundary: store a mandate and dated evidence as separate inputs i
 
 ## Stage 3B implementation
 
-`src/research_data.py` implements optional, fixed-provider HTTPS retrieval. Alpha Vantage uses the documented monthly adjusted series for NFLX, VT, and LQD. A single uncached symbol triggers one request. The CLI preserves the close, adjusted close, dividend, closed-month date, retrieval time and a payload digest. SEC pairs submissions metadata with Company Facts and checks the filing accession and acceptance instant before selecting full-year flows and year-end cash in USD. It keeps provider contact information out of snapshots. The Streamlit panel reads only local snapshots. Provider notices, invalid data or failed refresh preserve any previous snapshot. These adapters have synthetic regression coverage and require a live Terminal check. Neither writes to the January case nor uploads provider data to Purdue.
+`src/research_data.py` implements optional, fixed-provider HTTPS retrieval. Alpha Vantage uses the documented monthly adjusted series for NFLX, VT, and LQD. A single uncached symbol triggers one request. The CLI preserves the close, adjusted close, dividend, closed-month date, retrieval time and a payload digest. SEC pairs submissions metadata with Company Facts and checks the filing accession and acceptance instant before selecting full-year flows and year-end cash in USD. It keeps provider contact information out of snapshots. The Streamlit panel reads only local snapshots. Provider notices, invalid data or failed refresh preserve any previous snapshot. The student verified both adapters in their regular Mac Terminal. Automated regression coverage uses synthetic provider responses. Neither writes to the January case nor uploads provider data to Purdue.

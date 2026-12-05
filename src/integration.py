@@ -15,7 +15,7 @@ SOURCE_VERSION = "NFLX-FY25-10K-0001065280-26-000034+2026-01-23-close"
 MODEL_VERSION = "stage2-fcff-v1"
 SHARE_BASIS = "post-2025-10-for-1 common share"
 PRICE_BASIS = "regular-session close"
-REFERENCE_WEIGHTS = (0.60, 0.40, 0.0)  # Global equity, IG bonds, direct NFLX.
+REFERENCE_WEIGHTS = (0.60, 0.40, 0.0)  # Legacy classroom reference.
 
 
 SCENARIO_BOUNDS = {
@@ -35,8 +35,28 @@ def validate_adjustment(adjustment):
         raise ValueError("Scenario delta is outside the permitted bounds.")
 
 
-def case_assumptions(adjustment=None):
+@dataclass(frozen=True)
+class ValuationInputs:
+    wacc: float = valuation.BASE.wacc
+    terminal_growth: float = valuation.BASE.terminal_g
+    growth_shift: float = 0.
+
+    def __post_init__(self):
+        if not .05 <= self.wacc <= .20 or not 0 <= self.terminal_growth <= .06:
+            raise ValueError("Operating-case WACC or terminal growth is outside the supported range.")
+        if not -.05 <= self.growth_shift <= .05:
+            raise ValueError("Revenue growth shift must be within five percentage points.")
+        if self.terminal_growth >= self.wacc:
+            raise ValueError("Terminal growth must be below WACC.")
+
+
+def case_assumptions(adjustment=None, valuation_inputs=None):
+    inputs = valuation_inputs or ValuationInputs()
     cases = dict(valuation.CASES)
+    for key in ("low", "base", "high"):
+        case = cases[key]
+        cases[key] = replace(case, wacc=inputs.wacc, terminal_g=inputs.terminal_growth,
+                             growth=tuple(rate + inputs.growth_shift for rate in case.growth))
     if adjustment is not None:
         validate_adjustment(adjustment)
         key = "structural_impairment"
@@ -72,11 +92,11 @@ class ValuationPacket:
     cases: tuple[ValuationCase, ...]
 
 
-def historical_packet(operating_cash=valuation.BASE.minimum_cash, *, adjustment=None):
+def historical_packet(operating_cash=valuation.BASE.minimum_cash, *, adjustment=None, valuation_inputs=None):
     """Run the preserved scenarios using a disclosed excess-cash bridge."""
     valuation.base_reconciliation()
     cases = []
-    for name, assumptions in case_assumptions(adjustment).items():
+    for name, assumptions in case_assumptions(adjustment, valuation_inputs).items():
         rows = valuation.forecast(assumptions)
         cases.append(ValuationCase(
             name,
@@ -139,6 +159,9 @@ class OverlayPolicy:
     max_incremental_stress_loss: float | None = None
     liquidity_reserve: float | None = None
     annual_net_objective: float | None = None
+    horizon_years: int = 5
+    reference_equity_weight: float = REFERENCE_WEIGHTS[0]
+    funding_sleeve: str = "Global equity"
 
 
 DEMO_POLICY = OverlayPolicy(min_bond_weight=.35, min_redeemable_weight=None,
@@ -185,7 +208,7 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
         raise ValueError("Portfolio value must be positive and finite.")
     if not all(0 <= value <= 1 for value in (
         policy.proposed_weight, policy.max_direct_weight, policy.min_bond_weight,
-        policy.trading_cost_rate,
+        policy.trading_cost_rate, policy.reference_equity_weight,
     )) or policy.trading_cost_rate >= 1:
         raise ValueError("Position, risk, bond and cost settings must be valid fractions.")
     if not all(value is None or 0 <= value <= 1 for value in (
@@ -193,6 +216,10 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
         policy.liquidity_reserve, policy.annual_net_objective,
     )):
         raise ValueError("Risk, liquidity and return policy settings must be valid fractions.")
+    if type(policy.horizon_years) is not int or not 1 <= policy.horizon_years <= 30:
+        raise ValueError("Investment horizon must be between one and thirty years.")
+    if policy.funding_sleeve not in ("Global equity", "IG bonds"):
+        raise ValueError("Choose a supported funding sleeve.")
     if type(policy.redemption_business_days) is not int or policy.redemption_business_days < 1:
         raise ValueError("Redemption window must be a positive number of business days.")
     if not isfinite(policy.minimum_headroom) or policy.minimum_headroom < 0:
@@ -201,21 +228,26 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
         raise ValueError("Sleeve shocks cannot be below −100% or nonfinite.")
 
     nav = policy.portfolio_value
-    equity, bonds, _ = long_only_weights(REFERENCE_WEIGHTS, 3) * nav
+    reference = (policy.reference_equity_weight, 1 - policy.reference_equity_weight, 0.)
+    equity, bonds, _ = long_only_weights(reference, 3) * nav
     buy = nav * policy.proposed_weight
-    # Project 2 charges the rate on gross traded dollars. The equity sale also
+    # Project 2 charges the rate on gross traded dollars. The funding sale also
     # pays the fees, so cost = rate * (2 * buy + cost).
     cost = 2 * buy * policy.trading_cost_rate / (1 - policy.trading_cost_rate)
     sale = buy + cost
-    if sale > equity:
-        raise ValueError("Global equity cannot fund both the NFLX buy and its trading costs.")
-    proposed = long_only_weights(((equity - sale) / (nav - cost), bonds / (nav - cost),
+    from_equity = policy.funding_sleeve == "Global equity"
+    sleeve_value, funding_shock = ((equity, policy.equity_shock) if from_equity else (bonds, policy.bond_shock))
+    if sale > sleeve_value:
+        raise ValueError(f"{policy.funding_sleeve} cannot fund both the NFLX buy and its trading costs.")
+    equity_after = equity - sale if from_equity else equity
+    bond_after = bonds if from_equity else bonds - sale
+    proposed = long_only_weights((equity_after / (nav - cost), bond_after / (nav - cost),
                                   buy / (nav - cost)), 3)
     reference_pnl = equity * policy.equity_shock + bonds * policy.bond_shock
     stress = []
     for name, price in prices.items():
         repricing = price / packet.price - 1
-        proposed_pnl = reference_pnl - sale * policy.equity_shock + buy * repricing - cost
+        proposed_pnl = reference_pnl - sale * funding_shock + buy * repricing - cost
         stress.append(StressResult(name, repricing, float(reference_pnl), float(proposed_pnl),
                                    float(proposed_pnl - reference_pnl)))
     headroom = prices["base"] / packet.price - 1
@@ -244,7 +276,7 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
     )
     modeled_weight = float(proposed[2]) if valuation_passes and not portfolio_failures else 0.0
     return OverlayResult(headroom, valuation_passes, portfolio_failures, evidence_gaps,
-                         modeled_weight, 0.0, REFERENCE_WEIGHTS, tuple(float(w) for w in proposed),
+                         modeled_weight, 0.0, reference, tuple(float(w) for w in proposed),
                          buy, float(sale), cost, tuple(stress))
 
 

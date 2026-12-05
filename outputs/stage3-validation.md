@@ -32,3 +32,31 @@ The student ran `tools/check_api_connectivity.py --completion` in their regular 
 | Later Alpha Vantage symbol lookups | Requests and curl yielded provider notices or unexpected schemas. | Cause unconfirmed. No rate-limit diagnosis inferred. |
 
 These live tests were reported by the student, distinct from assistant-run deterministic and mocked checks. Stage 3B ran **25 automated tests** successfully. New tests use synthetic data to check monthly date and price basis, exact SEC accession and annual USD facts, no repeated cache request, failed refresh preservation, redacted errors, and app separation from optional provider data. The original financial tests and results still pass. The real financial AI challenge, student disposition, historical-price test, live SEC adapter, independent cold run and Locked Changed-Input experiment remain pending.
+
+## Student-executed live retrieval and local cache audit — December 5, 2026
+
+The student ran the data retrieval commands in their regular Mac Terminal after the connectivity smoke test. I inspected the resulting private files locally, without additional provider calls. This differs from synthetic automated regression evidence.
+
+| Source | Locally verified cache | Retrieval UTC |
+|---|---|---|
+| Alpha Vantage NFLX | 294 completed months, June 28, 2002 through November 30, 2026 | 2026-12-05 20:22:48 |
+| Alpha Vantage VT | 221 completed months, July 31, 2008 through November 30, 2026 | 2026-12-05 20:23:33 |
+| Alpha Vantage LQD | 292 completed months, August 30, 2002 through November 30, 2026 | 2026-12-05 20:23:39 |
+| SEC EDGAR | Exact Netflix FY2025 10-K accession `0001065280-26-000034`, four normalized USD facts | 2026-12-05 20:24:50 |
+
+Each price series passed the local cache checks for distinct raw and adjusted price fields, finite positive closes and nonnegative distributions. A separate month check found no duplicate months, missing months between each symbol's first and last row, or weekend observations. There are **221 common months with matching observation dates** across all three instruments. The most recent 36-return window would use November 30, 2023 through November 30, 2026. The 60-return window would use November 30, 2021 through November 30, 2026. There are 210 matching price months ending December 31, 2025 if truncated to the last closed month before the January decision. This is a coverage check on a December 2026 vintage.
+
+NFLX adjusted-to-raw close ratios show three large steps, in February 2004, July 2015 and November 2025. Verify the first two against contemporaneous corporate-action notices before using the long-run series. The FY2025 10-K documents the November 2025 ten-for-one split. The VT series has two unchanged successive adjusted-close observations. Review those source prints before classifying them as stale. The cache retains separately reported ETF distributions. An adjusted-close return should not add them again. Exchange-calendar last-trading-session checks and independent provider price verification remain open.
+
+The SEC cache matched the filing's January 23, 2026 **21:06:33 UTC** acceptance instant. All four facts matched the frozen DCF inputs after conversion from USD to USD millions.
+
+| FY2025 fact and SEC tag | Reported USD | Observation period | Relevance |
+|---|---:|---|---|
+| Revenue · `Revenues` | 45,183,036,000 | Jan. 1–Dec. 31, 2025 | Sales base for operating forecasts and margins |
+| Operating income · `OperatingIncomeLoss` | 13,326,603,000 | Jan. 1–Dec. 31, 2025 | Reported EBIT before modeling adjustments |
+| Cash and cash equivalents · `CashAndCashEquivalentsAtCarryingValue` | 9,033,681,000 | Dec. 31, 2025 | Enterprise-to-equity bridge starting cash. Excess cash still requires a policy judgment. |
+| Operating cash flow · `NetCashProvidedByUsedInOperatingActivities` | 10,149,273,000 | Jan. 1–Dec. 31, 2025 | Historical cash conversion and reconciliation anchor for modeling cash flows |
+
+[SEC filing detail](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/0001065280-26-000034-index.htm) · [Netflix FY2025 10-K](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm)
+
+The earlier student-observed Purdue authenticated model list and real smoke-test completion remain transport evidence. The case-specific AI response and student disposition are still pending. Historical analytics and point-in-time validation using the later Alpha Vantage vintage are not claimed.
