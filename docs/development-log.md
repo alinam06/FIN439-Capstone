@@ -91,3 +91,11 @@ The same Purdue request, citation repair, stale-case checks, approval guard and 
 Recorded the existing capability, provider evidence, and usability gaps before implementation. Kept the existing Streamlit and Python architecture. Connected the decision briefing to research, revised the prompt for a direct answer, and introduced a one-tool protocol through the verified Purdue text API. The allowlist is restricted to reported facts, valuation, investment requirements and a bounded structural stress preview. An immutable preview and matched analyst approval remain distinct.
 
 All 57 tests passed. Replaying the actual archived Stage 4C answer identified a substantive contradiction beyond its citation formatting. It described a current buy recommendation despite zero cleared weight. The guard now blocks that claim, even after source-reference correction. Live quality questions are documented for the student's independent check. No new live research prompt, analyst review, Locked Changed-Input experiment or decision case mutation was performed.
+
+### 2026-12-05 — Product quality review and end-of-day checkpoint
+
+Reviewed the student's four reported live Purdue outcomes. Decision and portfolio replies omitted material figures, a profitability reply suggested calculating ratios instead of providing them, and a plain-language follow-up failed validation. The student remains dissatisfied with the dashboard's cohesion and the Copilot's financial usefulness.
+
+The code audit found optional tool execution and quantitative references for ordinary questions, a common research-report schema, and follow-up context containing prior questions without their validated answers. These are verified code findings. The available private export documented a different turn, so the exact routes and validation outcome for the four reported turns remain unverified. All 57 automated tests passed during the audit at `b6623f4`.
+
+Proposed Python-first financial results, inline source-linked figures, shorter evidence-bound Purdue interpretations, and case-safe follow-ups. This remains an architecture proposal pending student approval. This checkpoint records the review only. Local data and research records were retained. The official Locked Changed-Input exercise and independent analyst validation remain pending.
