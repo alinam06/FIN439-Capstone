@@ -99,19 +99,25 @@ COMPANIES = {
 }
 
 
+def long_only_weights(weights, asset_count):
+    weights = np.asarray(weights, dtype=float)
+    if weights.shape != (asset_count,) or not np.all(np.isfinite(weights)):
+        raise ValueError("Provide one finite weight per asset.")
+    if np.min(weights) < -TOL or abs(weights.sum() - 1) > TOL:
+        raise ValueError("Long-only weights must be nonnegative and sum to 100%.")
+    return weights
+
+
 def portfolio_metrics(weights, gross_returns, risk, annual_cost=0.0):
     """Return gross return, net return and volatility for valid long-only weights.
 
     Supply annual expected returns and a covariance matrix from covariance().
     """
-    weights = np.asarray(weights, dtype=float)
     gross_returns = np.asarray(gross_returns, dtype=float)
+    if gross_returns.ndim != 1 or not gross_returns.size:
+        raise ValueError("Provide annual expected returns for every asset.")
+    weights = long_only_weights(weights, gross_returns.size)
     risk = np.asarray(risk, dtype=float)
-    if (gross_returns.ndim != 1 or not gross_returns.size
-        or weights.shape != gross_returns.shape or not np.all(np.isfinite(weights))):
-        raise ValueError("Provide one finite weight per asset.")
-    if np.min(weights) < -TOL or abs(weights.sum() - 1) > TOL:
-        raise ValueError("Long-only weights must be nonnegative and sum to 100%.")
     if (not np.all(np.isfinite(gross_returns)) or not math.isfinite(annual_cost) or annual_cost < 0
         or risk.shape != (weights.size, weights.size) or not np.all(np.isfinite(risk))):
         raise ValueError("Supply finite annual returns, covariance and a nonnegative cost.")

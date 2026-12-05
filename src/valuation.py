@@ -1,17 +1,8 @@
-"""Offline Netflix standalone FCFF model; all money/shares in USD millions.
-
-Run: python3 model.py. Writes visible_results.md and results.json beside script.
-AI-assisted Edition B revision, not a locked human prediction or course benchmark.
-"""
+"""Standalone Netflix FCFF calculations. Statement and share counts in millions."""
 from copy import deepcopy
 from dataclasses import dataclass, replace, asdict
-from datetime import datetime, timezone
-from pathlib import Path
-import json
 import math
-import sys
 
-ROOT = Path(__file__).resolve().parent
 VALUATION_DATE = "2026-01-23"
 PRICE = 86.12
 BASIC_SHARES = 4222.162150
@@ -73,7 +64,7 @@ CASES = {
 
 
 def close(actual, expected, label, tol=1e-6):
-    if not math.isfinite(actual) or abs(actual-expected)>tol:
+    if not all(map(math.isfinite, (actual, expected))) or abs(actual-expected)>tol:
         raise ValueError(f'{label}: {actual} != {expected}')
 
 
@@ -167,7 +158,12 @@ def discount_cashflows(cashflows, terminal_cashflow, wacc, growth):
     return pv,terminal_value,terminal_value/(1+wacc)**len(cashflows)
 
 
-def value(rows,a=BASE, cash_adjustment=0., debt_adjustment=0.):
+def value(rows, a=BASE, cash_adjustment=0., debt_adjustment=0., *, operating_cash=0.):
+    """Value FCFF; exclude explicitly designated operating cash from the bridge."""
+    if not all(map(math.isfinite, (cash_adjustment, debt_adjustment, operating_cash))):
+        raise ValueError("Cash and debt bridge inputs must be finite.")
+    if not 0 <= operating_cash <= OPENING["cash"]:
+        raise ValueError("Operating cash must be within opening unrestricted cash.")
     validate(a)
     check_statements(rows,a)
     # Terminal operating earnings grow at g; incremental investment earns ROIC.
@@ -177,7 +173,7 @@ def value(rows,a=BASE, cash_adjustment=0., debt_adjustment=0.):
         raise ValueError('terminal FCFF must be positive; explicit negative FCFF is allowed')
     pv,tv,pv_tv=discount_cashflows([r['fcff'] for r in rows],terminal_fcff,a.wacc,a.terminal_g)
     ev=pv+pv_tv
-    eligible_cash=OPENING['cash']+INVESTMENTS+cash_adjustment
+    eligible_cash=OPENING['cash']+INVESTMENTS+cash_adjustment-operating_cash
     debt=OPENING['debt']+debt_adjustment
     equity=ev+eligible_cash-debt
     return dict(pv_explicit=pv,terminal_nopat=terminal_nopat,terminal_fcff=terminal_fcff,
@@ -287,52 +283,3 @@ def run_checks():
     close(p['ev'],110.98*1785.288846+42026+4743-5695,'peer EV definition')
     checks.append('PASS: peer price/EPS and equity+debt+NCI-cash definitions (dated cover shares; book NCI proxy)')
     return checks
-
-
-def table(headers,rows):
-    return '\n'.join(['| '+' | '.join(headers)+' |','| '+' | '.join(['---']*len(headers))+' |']+['| '+' | '.join(str(x) for x in row)+' |' for row in rows])
-
-
-def main():
-    checks=run_checks()
-    results={name:dict(assumptions=asdict(a),statements=forecast(a),valuation=value(forecast(a),a)) for name,a in CASES.items()}
-    base=results['base']; rows=base['statements']; v=base['valuation']
-    grid=[dict(wacc=w,g=g,price=value(rows,replace(BASE,wacc=w,terminal_g=g))['price']) for g in (.02,.03,.04) for w in (.08,.09,.10)]
-    report=['# Netflix revised standalone FCFF results',
-      '\nValuation/information boundary: January 23, 2026. Historical standalone case; not an October 2026 trade recommendation. USD millions except USD/share. Annual year-end discount convention t=1…5 for FY2026–2030; 23-day date approximation disclosed. Prepared with AI assistance.',
-      '\n## Decision and cases',
-      '\nWorking committee action: WATCH–DEFER. Do not initiate at the $86.12 dated close from this standalone evidence. The pending WBD transaction is excluded and separately blocks a consolidated investment conclusion.',
-      table(['Case','FY2030 revenue','FY2030 EBIT','FY2030 FCFF','Value/share','Terminal share'],[[name,*[f"{r['statements'][-1][k]:,.2f}" for k in ('revenue','ebit','fcff')],f"${r['valuation']['price']:.2f}",f"{r['valuation']['terminal_share']:.1%}"] for name,r in results.items()]),
-      '\nLow/base/high use the same 9% WACC, 3% terminal growth, 15% terminal ROIC. Structural impairment also changes WACC to 10%, growth to 2%, ROIC to 7%, and stops distributions; it is a separate thesis-break case, not the range endpoint of the ordinary operating cases.',
-      '\n## Base enterprise-to-equity bridge',
-      table(['Item','Value'],[[k,f'{x:,.4f}'] for k,x in v.items()]),
-      f'\nCalculated WACC: {CALCULATED_WACC:.4%}; used 9.0% rounded to nearest 0.5 percentage point. Rf 4.24% verified Treasury; beta 1.0, ERP 5.0%, spread 1.25% are analyst assumptions. Debt weight {DEBT_WEIGHT:.2%}.',
-      f'\nDiluted proxy: {BASIC_SHARES:,.6f}m year-end basic + {DILUTION_ALLOWANCE:,.3f}m FY2025 incremental diluted awards = {SHARES:,.6f}m. Not a reported point-in-time diluted count. Basic-only price: ${v["equity"]/BASIC_SHARES:.2f}.',
-      '\n## Five-year statements',
-      table(['Line']+[str(r['year']) for r in rows],[[key]+[f'{r[key]:,.3f}' for r in rows] for key in ('revenue','cost','gross_profit','opex','ebit','interest','pretax','tax','net_income','cash','content_assets','ppe','other_assets','content_liabilities','debt','other_liabilities','equity','additions','amort','da','deposit','change_other_assets','change_content_liabilities','cfo','cfi','cff','opening_cash','distribution','fcfe','nopat','fcff')]),
-      '\n## Sensitivity; value/share',
-      table(['Terminal g','WACC 8%','WACC 9%','WACC 10%'],[[f'{g:.0%}']+[f"${value(rows,replace(BASE,wacc=w,terminal_g=g))['price']:.2f}" for w in (.08,.09,.10)] for g in (.02,.03,.04)]),
-      '\n## Reverse DCF',json.dumps(reverse_dcf(),indent=2),
-      '\nUniform percentage-point shift to all five revenue-growth assumptions. Content, operating-cost ratios, taxes, WACC, terminal assumptions and bridge are held fixed. This becomes increasingly optimistic as content does not accelerate with revenue; not a probability or management forecast.',
-      '\n## Peer cross-check',json.dumps(peer_reference(),indent=2),
-      '\nDisney-only qualified reference: EV/revenue includes debt and book NCI; excludes operating lease liabilities with lease costs in operating earnings. Investments/equity affiliates are not netted from either EV/revenue calculation. P/E uses reported FY2025 diluted GAAP EPS; Disney tax benefit and business mix weaken it. Disney shares are the November 5, 2025 cover count, not January 23 shares; book NCI approximates its market value. No peer range or averaging is defensible. WBD FY2025 EPS was not available at this cutoff and its transaction exposure further disqualifies it as a clean standalone anchor.',
-      '\n## Historical reconciliation',json.dumps(base_reconciliation(),indent=2),
-      '\nNormalized FCFF reference excludes residual non-content CFO adjustments and assumes zero normalized incremental non-content working capital; it is a disclosed diagnostic, not reported FCFF. Forecast cash flows are built separately from statements. Brazil deposit $700m is deducted once in 2026 and held in other assets; no refund is assumed.',
-      '\n## Checks',*checks,
-      '\n## Still missing course evidence',
-      '\nOfficial starter-answer comparison; original Brightspace receipt; human-authored AI-off locked record; actual partner challenge; screen recording of clean-run demonstration; final videos/transcripts and access check. These cannot be inferred from passing software tests.',
-      '\n## Material limitations',
-      '\nStandalone WBD exclusion; annual timing approximation; no January cash/debt roll-forward; carrying debt as fair-value proxy; all unrestricted cash treated as additive (excluding $5,000m operating reserve would reduce value by $'+f'{5000/SHARES:.2f}'+'); fixed diluted share proxy; cash replacement of future SBC; aggregate operating assets and fixed non-content liabilities; simplified content roll-forward omits FX/noncash historical movements; terminal ROIC judgment; one dated diversified peer. Legacy September values are research history only.'
-    ]
-    text='\n\n'.join(report)+'\n'
-    (ROOT/'visible_results.md').write_text(text)
-    payload=dict(valuation_date=VALUATION_DATE,market_price=PRICE,calculated_wacc=CALCULATED_WACC,
-                 cases=results,grid=grid,reverse=reverse_dcf(),peers=peer_reference(),
-                 base_reconciliation=base_reconciliation(),checks=checks,
-                 run_utc=datetime.now(timezone.utc).isoformat(),python=sys.version)
-    (ROOT/'results.json').write_text(json.dumps(payload,indent=2,allow_nan=False)+'\n')
-    print(text)
-
-
-if __name__=='__main__':
-    main()

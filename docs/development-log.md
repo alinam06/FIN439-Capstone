@@ -11,3 +11,11 @@ BoilerPortfolio — AI Investment Intelligence supports an institutional committ
 - Open items: student approval of mandate and threshold, share treatment, implementation evidence, public cold run, and Purdue AI access. Final recommendations are outside this checkpoint.
 
 The assignment and handout say Editions A and B are retained for comparison and neither is submitted. The materials reviewed do not specify how a new local technical checkpoint must be designated as an edition. This commit is a development baseline, with formal edition designation unresolved. The separate capstone Locked Changed-Input Record requires the student's AI-off prediction committed to GitHub before running the designated experiment.
+
+## 2026-12-05 — Stage 2 integration
+
+- Baseline commit `8796157` preserves the starting calculations and actual known answers.
+- Verified the historical market reference and split basis, the 10-K acceptance time, and both components of the diluted proxy. Adopted a provisional operating-cash exclusion while preserving the original bridge for comparison.
+- The dated packet now feeds the valuation headroom gate and stress calculations. The portfolio checks can independently block an overlay and unresolved implementation evidence keeps clearance at zero.
+- Six tests passed, and a Streamlit application-script check exercised the default case and a rejected unfundable trade. See the visible output for exact scope.
+- Outstanding: analyst approvals, independent README-only cold run, fresh locked experiment after the student's committed prediction, and the AI challenge and disposition. No claims of completed studio milestones or formal Edition A/B designation.

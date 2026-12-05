@@ -1,0 +1,208 @@
+"""Historical valuation packet and funded Netflix overlay on the classroom 60/40."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from math import isfinite
+
+from src import valuation
+from src.assumptions import ANNUAL_COST, ASSETS, CORRELATIONS
+from src.portfolio import TOL, covariance, long_only_weights, portfolio_metrics
+
+SECURITY = ("NFLX", "US64110L1061")
+PRICE_AT = datetime.fromisoformat("2026-01-23T16:00:00-05:00")
+ANALYSIS_AT = datetime.fromisoformat("2026-01-23T16:06:33-05:00")
+SOURCE_VERSION = "NFLX-FY25-10K-0001065280-26-000034+2026-01-23-close"
+MODEL_VERSION = "stage2-fcff-v1"
+SHARE_BASIS = "post-2025-10-for-1 common share"
+PRICE_BASIS = "regular-session close"
+REFERENCE_WEIGHTS = (0.60, 0.40, 0.0)  # Global equity, IG bonds, direct NFLX.
+
+
+@dataclass(frozen=True)
+class ValuationCase:
+    name: str
+    value_per_share: float
+    all_cash_value_per_share: float
+
+
+@dataclass(frozen=True)
+class ValuationPacket:
+    security: tuple[str, str]
+    analysis_at: datetime
+    price_at: datetime
+    price: float
+    currency: str
+    share_basis: str
+    price_basis: str
+    source_version: str
+    model_version: str
+    validation_status: str
+    operating_cash_millions: float
+    cases: tuple[ValuationCase, ...]
+
+
+def historical_packet(operating_cash=valuation.BASE.minimum_cash):
+    """Run the preserved scenarios using a disclosed excess-cash bridge."""
+    valuation.base_reconciliation()
+    cases = []
+    for name, assumptions in valuation.CASES.items():
+        rows = valuation.forecast(assumptions)
+        cases.append(ValuationCase(
+            name,
+            valuation.value(rows, assumptions, operating_cash=operating_cash)["price"],
+            valuation.value(rows, assumptions)["price"],
+        ))
+    packet = ValuationPacket(
+        SECURITY, ANALYSIS_AT, PRICE_AT, valuation.PRICE, "USD", SHARE_BASIS,
+        PRICE_BASIS, SOURCE_VERSION, MODEL_VERSION, "calculation checks passed",
+        operating_cash, tuple(cases),
+    )
+    validate_packet(packet)
+    return packet
+
+
+def validate_packet(packet):
+    if packet.security != SECURITY or packet.currency != "USD":
+        raise ValueError("Valuation must identify NFLX common equity in USD.")
+    if packet.share_basis != SHARE_BASIS or packet.price_basis != PRICE_BASIS:
+        raise ValueError("Valuation shares and market price must use the same post-split basis.")
+    if packet.analysis_at != ANALYSIS_AT or packet.price_at != PRICE_AT:
+        raise ValueError("Expected January 23 post-filing analysis and earlier regular close.")
+    if (packet.source_version, packet.model_version) != (SOURCE_VERSION, MODEL_VERSION):
+        raise ValueError("Unsupported historical source or valuation model version.")
+    if packet.validation_status != "calculation checks passed":
+        raise ValueError("Valuation calculation evidence is missing or failed.")
+    if not isfinite(packet.price) or packet.price <= 0:
+        raise ValueError("Reference price must be positive and finite.")
+    if packet.price != valuation.PRICE:
+        raise ValueError("Reference price differs from the versioned historical close.")
+    if not isfinite(packet.operating_cash_millions) or not 0 <= packet.operating_cash_millions <= valuation.OPENING["cash"]:
+        raise ValueError("Operating cash is outside the evidenced balance.")
+    if tuple(case.name for case in packet.cases) != tuple(valuation.CASES):
+        raise ValueError("Missing, duplicate, or out-of-order valuation scenario.")
+    prices = tuple(case.value_per_share for case in packet.cases)
+    cash_prices = tuple(case.all_cash_value_per_share for case in packet.cases)
+    if not all(isfinite(price) and price >= 0 for price in (*prices, *cash_prices)):
+        raise ValueError("Scenario prices must be finite and nonnegative.")
+    if not prices[3] <= prices[0] <= prices[1] <= prices[2]:
+        raise ValueError("Historical valuation scenarios are inconsistent with their labels.")
+    for price, cash_price in zip(prices, cash_prices, strict=True):
+        valuation.close(cash_price - price, packet.operating_cash_millions / valuation.SHARES,
+                        "operating cash per-share bridge")
+    return dict(zip(valuation.CASES, prices, strict=True))
+
+
+@dataclass(frozen=True)
+class OverlayPolicy:
+    portfolio_value: float = 5_000_000.0
+    proposed_weight: float = 0.05  # Fraction of starting NAV used for the NFLX buy.
+    minimum_headroom: float = 0.15  # Base intrinsic value / price minus one.
+    max_direct_weight: float = 0.08  # Fraction of post-cost NAV.
+    min_bond_weight: float = 0.25
+    min_redeemable_weight: float = 0.90
+    redemption_business_days: int = 5
+    max_stress_loss: float = 0.15  # Against starting NAV, structural impairment case.
+    trading_cost_rate: float = 0.001  # Charged on both sides.
+    equity_shock: float = -0.10
+    bond_shock: float = 0.0
+
+
+@dataclass(frozen=True)
+class StressResult:
+    scenario: str
+    nflx_repricing: float
+    reference_pnl: float
+    proposed_pnl: float
+    incremental_pnl: float
+
+
+@dataclass(frozen=True)
+class OverlayResult:
+    headroom: float
+    valuation_passes: bool
+    portfolio_failures: tuple[str, ...]
+    evidence_gaps: tuple[str, ...]
+    modeled_eligible_weight: float
+    cleared_weight: float
+    reference_weights: tuple[float, ...]
+    proposed_weights: tuple[float, ...]
+    buy_dollars: float
+    funding_sale_dollars: float
+    trading_cost: float
+    stress: tuple[StressResult, ...]
+
+
+def benchmark_annual_metrics():
+    """Original classroom benchmark metrics, with no annual NFLX inputs."""
+    vol = tuple(asset.volatility for asset in ASSETS)
+    returns = tuple(asset.gross_return for asset in ASSETS)
+    return portfolio_metrics((0, 0, 0.40, 0.60, 0), returns,
+                             covariance(vol, CORRELATIONS), ANNUAL_COST)
+
+
+def evaluate_overlay(packet, policy=OverlayPolicy()):
+    prices = validate_packet(packet)
+    if not isfinite(policy.portfolio_value) or policy.portfolio_value <= 0:
+        raise ValueError("Portfolio value must be positive and finite.")
+    if not all(0 <= value <= 1 for value in (
+        policy.proposed_weight, policy.max_direct_weight, policy.min_bond_weight,
+        policy.max_stress_loss, policy.trading_cost_rate, policy.min_redeemable_weight,
+    )) or policy.trading_cost_rate >= 1:
+        raise ValueError("Position, risk, bond and cost settings must be valid fractions.")
+    if type(policy.redemption_business_days) is not int or policy.redemption_business_days < 1:
+        raise ValueError("Redemption window must be a positive number of business days.")
+    if not isfinite(policy.minimum_headroom) or policy.minimum_headroom < 0:
+        raise ValueError("Minimum headroom must be finite and nonnegative.")
+    if not all(isfinite(shock) and shock >= -1 for shock in (policy.equity_shock, policy.bond_shock)):
+        raise ValueError("Sleeve shocks cannot be below −100% or nonfinite.")
+
+    nav = policy.portfolio_value
+    equity, bonds, _ = long_only_weights(REFERENCE_WEIGHTS, 3) * nav
+    buy = nav * policy.proposed_weight
+    # Project 2 charges the rate on gross traded dollars. The equity sale also
+    # pays the fees, so cost = rate * (2 * buy + cost).
+    cost = 2 * buy * policy.trading_cost_rate / (1 - policy.trading_cost_rate)
+    sale = buy + cost
+    if sale > equity:
+        raise ValueError("Global equity cannot fund both the NFLX buy and its trading costs.")
+    proposed = long_only_weights(((equity - sale) / (nav - cost), bonds / (nav - cost),
+                                  buy / (nav - cost)), 3)
+    reference_pnl = equity * policy.equity_shock + bonds * policy.bond_shock
+    stress = []
+    for name, price in prices.items():
+        repricing = price / packet.price - 1
+        proposed_pnl = reference_pnl - sale * policy.equity_shock + buy * repricing - cost
+        stress.append(StressResult(name, repricing, float(reference_pnl), float(proposed_pnl),
+                                   float(proposed_pnl - reference_pnl)))
+    headroom = prices["base"] / packet.price - 1
+    valuation_passes = headroom >= policy.minimum_headroom
+    portfolio_failures = tuple(label for passed, label in (
+        (proposed[2] <= policy.max_direct_weight + TOL, "Direct issuer concentration cap"),
+        (proposed[1] + TOL >= policy.min_bond_weight, "Investment-grade bond floor"),
+        (-stress[-1].proposed_pnl / nav <= policy.max_stress_loss + TOL, "Structural stress loss budget"),
+    ) if not passed)
+    # Stage 2 has no approved mandate or system for verifying implementation evidence.
+    evidence_gaps = (
+        "Analyst mandate and valuation threshold approval pending",
+        "Issuer look-through and eligible instrument evidence pending",
+        f"Liquidity evidence pending for {policy.min_redeemable_weight:.0%} redemption within "
+        f"{policy.redemption_business_days} business days, plus execution evidence",
+        "Standalone transaction boundary and annual overlay risk review pending",
+    )
+    modeled_weight = float(proposed[2]) if valuation_passes and not portfolio_failures else 0.0
+    return OverlayResult(headroom, valuation_passes, portfolio_failures, evidence_gaps,
+                         modeled_weight, 0.0, REFERENCE_WEIGHTS, tuple(float(w) for w in proposed),
+                         buy, float(sale), cost, tuple(stress))
+
+
+if __name__ == "__main__":
+    from dataclasses import asdict
+    import json
+
+    packet = historical_packet()
+    policy = OverlayPolicy()
+    print(json.dumps({
+        "valuation": asdict(packet),
+        "policy": asdict(policy),
+        "result": asdict(evaluate_overlay(packet, policy)),
+    }, default=lambda value: value.isoformat(), indent=2, allow_nan=False))
