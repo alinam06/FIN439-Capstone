@@ -71,10 +71,10 @@ def allocation_chart(result):
 
 
 def loss_budget_chart(loss, budget):
-    data = pd.DataFrame({"Measure": ["Incremental loss", "Loss budget", "Over budget"],
+    data = pd.DataFrame({"Measure": ["Added loss", "Loss budget", "Over budget"],
                          "USD": [loss, budget, max(loss - budget, 0)]})
     chart = alt.Chart(data).mark_bar(size=15, cornerRadiusEnd=3).encode(
-        y=alt.Y("Measure:N", title=None, sort=["Incremental loss", "Loss budget", "Over budget"],
+        y=alt.Y("Measure:N", title=None, sort=["Added loss", "Loss budget", "Over budget"],
                 axis=alt.Axis(labelLimit=130, labelPadding=8)),
         x=alt.X("USD:Q", title=None, axis=alt.Axis(format="$~s", tickCount=4), scale=alt.Scale(zero=True)),
         color=alt.condition(f"datum.Measure === 'Loss budget' || {str(loss <= budget).lower()}",
@@ -117,15 +117,15 @@ def heatmap(labels, matrix):
 
 def stress_chart(held, active):
     values = pd.DataFrame(
-        [{"Scenario": row.scenario.replace("_", " ").title(), "Case": label, "Incremental P&L": row.incremental_pnl}
+        [{"Scenario": row.scenario.replace("_", " ").title(), "Case": label, "Added gain/loss": row.incremental_pnl}
          for label, result in (("Held", held), ("Active", active)) for row in result.stress]
     )
     chart = alt.Chart(values).mark_bar(cornerRadiusEnd=3).encode(
         y=alt.Y("Scenario:N", title=None, sort=["Structural Impairment", "Low", "Base", "High"]),
-        yOffset="Case:N", x=alt.X("Incremental P&L:Q", axis=alt.Axis(format="$,.0f")),
+        yOffset="Case:N", x=alt.X("Added gain/loss:Q", axis=alt.Axis(format="$,.0f")),
         color=alt.Color("Case:N", scale=alt.Scale(domain=["Held", "Active"], range=[SLATE, TEAL]),
                         legend=alt.Legend(orient="bottom", title=None)),
-        tooltip=["Scenario:N", "Case:N", alt.Tooltip("Incremental P&L:Q", format="$,.2f")],
+        tooltip=["Scenario:N", "Case:N", alt.Tooltip("Added gain/loss:Q", format="$,.2f")],
     )
     return finish(chart, 220)
 

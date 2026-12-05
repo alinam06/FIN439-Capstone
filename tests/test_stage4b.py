@@ -85,8 +85,7 @@ class ResearchAppTests(unittest.TestCase):
         opener.return_value.open.side_effect = receive
         app = AppTest.from_file(str(APP), default_timeout=12).run()
         app.radio(key="workspace_page").set_value("AI Research Copilot").run()
-        app.text_input[0].set_value("How strong is reported operating performance?")
-        next(button for button in app.button if button.label == "Request Purdue research").click().run()
+        app.chat_input[0].set_value("How strong is reported operating performance?").run()
         self.assertFalse(app.exception)
         record = app.session_state["research_records"][0]
         self.assertEqual(record.model, "gpt-oss:120b")
@@ -94,14 +93,13 @@ class ResearchAppTests(unittest.TestCase):
         self.assertEqual(record.prompt, sent[0][1]["messages"][0]["content"])
         self.assertTrue(sent[0][0].endswith("/chat/completions"))
         self.assertNotIn("fixture-key", record.prompt)
-        app.text_input[0].set_value("What would challenge that interpretation?")
-        next(button for button in app.button if button.label == "Request Purdue research").click().run()
+        app.chat_input[0].set_value("What would challenge that interpretation?").run()
         self.assertFalse(app.exception)
         self.assertIn('Previous same-case questions: ["How strong is reported operating performance?"]', sent[1][1]["messages"][0]["content"])
         self.assertNotIn(finding(evidence)["concern"], sent[1][1]["messages"][0]["content"])
-        next(button for button in app.button if button.label == "New conversation").click().run()
+        next(button for button in app.button if button.label == "New chat").click().run()
         self.assertEqual(len(app.session_state["research_records"]), 2)
-        self.assertEqual(app.text_input[0].value, "")
+        self.assertFalse(app.chat_input[0].value)
         self.assertIsNone(app.session_state.get("approved_scenario"))
         self.assertEqual(len(sent), 2)
 

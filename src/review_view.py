@@ -2,8 +2,10 @@
 
 from dataclasses import asdict
 from datetime import UTC, datetime
+from html import escape
 import json
 import os
+import re
 
 import streamlit as st
 
@@ -22,6 +24,37 @@ LABELS = {
 }
 
 
+SOURCE_TITLES = {
+    "SEC-FY": "Netflix FY2025 annual report",
+    "NETFLIX-CONTENT": "Netflix annual report: content commitments",
+    "NETFLIX-BRAZIL": "Netflix annual report: non-income taxes",
+    "NETFLIX-LETTER": "Netflix shareholder letter",
+    "MARKET": "Historical Netflix closing price",
+    "FORECAST": "Forecast assumptions",
+    "BRIDGE": "Valuation calculation",
+    "POLICY": "Investment requirements",
+    "PORTFOLIO": "Portfolio calculation",
+    "GAPS": "Evidence still needed",
+    "CASE-METRICS": "Financial figures used",
+}
+SUGGESTIONS = (
+    ("Earnings quality", "What do reported operating income and cash flow say about earnings quality?"),
+    ("Investment barriers", "Which investment requirements are not met, and what evidence is missing?"),
+    ("Explore downside", "What if forecast growth slows? Propose a downside scenario to test."),
+)
+
+
+def infer_research_action(question, *, scenario_allowed=True):
+    """Route explicit scenario requests and evidence questions without a provider call."""
+    if scenario_allowed and re.search(
+        r"\b(what if|scenario(?:s)?|sensitivity|stress[ -]test|simulate)\b", question, re.I
+    ):
+        return "propose_scenario"
+    if re.search(r"\b(missing|contradiction|contradict(?:s|ory)?|unverified|evidence gap)\b", question, re.I):
+        return "missing_evidence"
+    return "challenge_assumptions"
+
+
 def research_copilot(evidence, baseline_version, policy):
     state = st.session_state
     records = state.setdefault("research_records", [])
@@ -29,179 +62,207 @@ def research_copilot(evidence, baseline_version, policy):
     version = evidence["case_version"]
     active = state.get("approved_scenario")
     parent = baseline_version if active is not None else None
-    scope = "Analyst-approved stress comparison" if active else "Historical base case"
     thread = state.setdefault("research_thread", 1)
-    headline, control = st.columns([2.2, 1])
-    with headline:
-        st.caption(f"Netflix · {scope} · Evidence {version[:12]}")
-        st.write("Purdue GenAI Studio · Frozen SEC filing, January reference price, valuation and funded risk")
-    with control:
-        if st.button("New conversation", width="stretch"):
-            state.research_thread += 1
-            st.rerun()
-    key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
-    model = configured_model()
-    session_verified = model in state.get("purdue_models", ())
-    st.caption(f"Model: {model if (model == 'gpt-oss:120b' or session_verified) else 'configured account model'} · "
-               f"Credential {'configured' if key_present else 'missing'}")
-    live_records = [row for row in records if row.route == "purdue_api"]
-    if live_records:
-        st.success(f"Session received a Purdue completion at {live_records[-1].recorded_at_utc}. Guard results are shown with each response.")
-    else:
-        st.caption("No Purdue completion received in this session. Stage 3B authenticated connectivity was independently recorded.")
-    with st.expander("Provider connection"):
-        st.caption("The account model list is checked only on request. Up to twenty API attempts per rolling minute in this app process.")
-        if st.button("Check Purdue connection and list model IDs", disabled=not key_present):
-            try:
-                ids = available_models()
-                if ids:
-                    state.purdue_models = ids
-                    state.purdue_model_list_at = datetime.now(UTC).isoformat(timespec="seconds")
-                    st.success("Authenticated model list received.")
-                    st.caption("The configured model is listed." if model in ids else "The configured model is absent from this list.")
-                else:
-                    st.warning("Purdue returned no model IDs for this account.")
-            except ProviderError as error:
-                st.error(str(error))
-
     actions = [action for action in ACTIONS if not active or action != "propose_scenario"]
-    action_key, question_key = f"action-{version}-{thread}", f"question-{version}-{thread}"
-
-    def suggest(value, mode):
-        state[question_key] = value
-        state[action_key] = mode
-
-    shortcuts = st.columns(3)
-    shortcuts[0].button("Filing & earnings quality", on_click=suggest,
-                        args=("What do reported operating income and cash flow say about earnings quality?", "challenge_assumptions"))
-    shortcuts[1].button("What blocks the position?", on_click=suggest,
-                        args=("Which valuation or portfolio constraint blocks the proposed direct exposure, and what is missing?", "missing_evidence"))
-    if not active:
-        shortcuts[2].button("Explore downside", on_click=suggest,
-                            args=("Which bounded downside driver should the committee test first and why?", "propose_scenario"))
-
-    action = st.selectbox("Research action", actions, format_func=LABELS.get, key=action_key)
-    question = st.text_input("Ask about the active financial case", max_chars=600, key=question_key,
-                             placeholder="What would change the view on Netflix operating leverage?",
-                             help="Use public case information. Do not enter secrets or private personal information.")
-    history = tuple(row.question for row in records
-                    if row.case_version == version and row.conversation == thread and row.finding is not None and row.question)[-3:]
-    try:
-        question = research_question(question)
-        prompt = build_prompt(evidence, action, question=question, history=history)
-    except ValueError as error:
-        st.warning(str(error))
-        prompt = None
-    with st.expander("Approved evidence and exact prompt"):
-        st.caption("The packet contains reconciled public SEC figures and deterministic case results. Later-vintage prices, private snapshots, and prior AI text stay out of the prompt.")
-        st.json(evidence)
-        if prompt is not None:
-            st.code(prompt, language="text")
-            st.download_button("Download exact prompt", prompt, "boilerportfolio-prompt.txt")
-        st.download_button("Download evidence packet", json.dumps(evidence, indent=2, ensure_ascii=False),
-                           "boilerportfolio-evidence.json", "application/json")
-    if st.button("Request Purdue research", type="primary", disabled=not key_present or prompt is None):
-        try:
-            with st.spinner("Waiting for Purdue GenAI Studio"):
-                records.append(request_challenge(evidence, action, question=question, history=history, conversation=thread))
-            state.purdue_completion_received = True
+    approach_key = f"approach-{version}-{thread}"
+    override = state.get(approach_key, "auto")
+    key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
+    lead, control = st.columns([3, 1])
+    with lead:
+        scope = "January case with approved stress scenario" if active else "January 23, 2026 historical case"
+        st.caption(f"Netflix · {scope}")
+        st.write("Ask about Netflix, its valuation, or whether the proposed investment meets your requirements.")
+    with control:
+        if st.button("New chat", width="stretch"):
+            latest = max([thread, state.get("latest_research_thread", 1), *(row.conversation for row in records)])
+            state.latest_research_thread = state.research_thread = latest + 1
             st.rerun()
+
+    for index, row in enumerate(records):
+        if row.conversation == thread:
+            _render_turn(row, index, records, events, evidence, baseline_version, policy)
+    if not key_present:
+        st.info("Purdue is offline. You can still inspect financial sources or prepare a question for manual research.")
+    chosen = None
+    shortcuts = st.columns(3)
+    for column, (label, suggestion) in zip(shortcuts, SUGGESTIONS, strict=True):
+        if column.button(label, width="stretch"):
+            chosen = suggestion
+    question = st.chat_input("Ask a question or follow up about Netflix", max_chars=600, key=f"chat-{thread}")
+    if incoming := (question or chosen):
+        try:
+            cleaned = research_question(incoming)
+            if cleaned:
+                action = override if override in actions else infer_research_action(cleaned, scenario_allowed=not active)
+                history = _history(records, version, thread)
+                state[f"manual-draft-{version}-{thread}"] = cleaned
+                if key_present:
+                    with st.spinner("Asking Purdue GenAI Studio"):
+                        records.append(request_challenge(evidence, action, question=cleaned, history=history, conversation=thread))
+                    state.purdue_completion_received = True
+                    st.rerun()
+                else:
+                    st.caption("Your question is ready under Advanced and audit → Manual research.")
         except (ProviderError, ValueError) as error:
             st.error(str(error))
-            st.caption("The financial case and earlier research are available. Manual fallback uses the same exact prompt.")
+            st.caption("Previous answers are still available. You can try again or use manual research.")
 
-    with st.expander("Manual fallback"):
-        st.write("Run the exact prompt in an actual GenAI service. Paste its unedited output and enter the exposed provider and model.")
-        with st.form(f"manual-{version}-{action}-{thread}", clear_on_submit=True):
-            manual_model = st.text_input("Provider and actual model ID")
-            raw = st.text_area("Genuine raw AI response")
-            genuine = st.checkbox("I used this exact prompt and pasted genuine AI output.")
-            if st.form_submit_button("Validate manual response", disabled=prompt is None):
-                try:
-                    records.append(import_manual_response(evidence, action, raw, manual_model, genuine=genuine,
-                                                          question=question, history=history, conversation=thread))
-                except ValueError as error:
-                    st.error(str(error))
-                else:
-                    st.rerun()
-
-    with st.expander("Open a blocked research turn"):
-        st.caption("Load the latest blocked Purdue turn from an exported review log for this exact case. "
-                   "Archived turns do not count as live calls and cannot apply a scenario.")
-        uploaded = st.file_uploader("Private review log", type="json", key="blocked-turn-archive")
-        if st.button("Open blocked turn", disabled=uploaded is None):
-            try:
-                records.append(import_blocked_turn(uploaded.getvalue(), evidence, thread))
-            except (ValueError, UnicodeError) as error:
-                st.error(str(error))
-            else:
-                st.rerun()
-    if records:
-        _review_finding(records, events, evidence, baseline_version, policy, thread)
+    _advanced(evidence, records, thread, actions, approach_key, active, key_present)
     return system_review_ready(records, version, parent)
 
 
-def _review_finding(records, events, evidence, baseline_version, policy, thread):
+def _history(records, version, thread):
+    return tuple(row.question for row in records if row.case_version == version and row.conversation == thread
+                 and row.finding is not None and row.question)[-3:]
+
+
+def _advanced(evidence, records, thread, actions, approach_key, active, key_present):
+    state = st.session_state
     version = evidence["case_version"]
-    st.subheader("Research conversation")
-    options = [i for i in reversed(range(len(records))) if records[i].conversation == thread]
-    if st.checkbox("Show archived conversations"):
-        options = list(reversed(range(len(records))))
-    if options:
-        with st.expander("Conversation timeline"):
-            for position in reversed(options):
-                previous = records[position]
-                st.caption(f"Turn {position + 1} · {previous.disposition} · {previous.recorded_at_utc}")
-                st.text(previous.question or LABELS[previous.action])
-                if previous.finding:
-                    st.text(previous.finding["claim"])
-        index = st.selectbox("Research turn", options, format_func=lambda i:
-                             f"{i + 1} · {records[i].question or LABELS[records[i].action]} · "
-                             f"{'current case' if records[i].case_version == version else 'prior case'}")
-        row = records[index]
-        with st.chat_message("user"):
-            st.text(row.question or LABELS[row.action])
-        with st.chat_message("assistant"):
-            st.caption(f"AI interpretation · {row.route} · {row.model} · {row.recorded_at_utc}")
-            if row.finding:
-                if row.finding.get("insufficient_evidence"):
-                    st.warning("Insufficient case evidence for a supported answer or scenario.")
-                st.subheader(row.finding["claim"])
-                st.text(row.finding["concern"])
-                for key, title in (("decision_implication", "Decision implications"), ("limitations", "Evidence limits"),
-                                   ("verification_step", "Analyst verification")):
-                    st.markdown(f"**{title}**")
-                    st.text(row.finding[key])
-                if proposal := row.finding["adjustment"]:
-                    st.caption(f"Proposed {proposal['driver'].replace('_', ' ')}: {proposal['delta']:+.2f} percentage points")
-                for metric in row.finding.get("fact_refs", []):
-                    value, unit, source, label = row.evidence["evidence"]["CASE-METRICS"]["metrics"][metric]
-                    st.text(f"{label}: {value:,.2f} {unit} · {source}")
-            else:
-                st.warning("Unverified response. Review and scenario approval are blocked.")
-                with st.expander("Read original unverified output", expanded=True):
-                    st.code(row.raw_response, language="text", wrap_lines=True)
-            st.caption(f"Guard result — {row.guard_result}")
-        if getattr(row, "normalization", ()):
-            st.caption("Citation handling: " + " ".join(row.normalization))
-        with st.expander("Original response, cited sources, and exact sent prompt"):
-            st.code(row.raw_response, language="text", wrap_lines=True)
-            if row.finding:
+    with st.expander("Advanced and audit"):
+        sources, connection, manual, archive = st.tabs(
+            ["Financial sources used", "Provider connection", "Manual research", "Research records"]
+        )
+        with sources:
+            st.caption(f"Source version {version[:12]}. Later-market data and prior AI text stay out of the January prompt.")
+            st.json(evidence)
+            st.download_button("Download financial sources", json.dumps(evidence, indent=2, ensure_ascii=False),
+                               "boilerportfolio-evidence.json", "application/json")
+        with connection:
+            model = configured_model()
+            listed = model in state.get("purdue_models", ())
+            st.caption(f"Purdue GenAI Studio · {model if model == 'gpt-oss:120b' or listed else 'configured account model'} · "
+                       f"Credential {'configured' if key_present else 'missing'}")
+            live = [row for row in records if row.route == "purdue_api"]
+            st.caption(f"Session Purdue response received at {live[-1].recorded_at_utc}." if live else
+                       "No Purdue response received in this session.")
+            st.caption("The app permits up to twenty provider attempts per rolling minute.")
+            if st.button("Check Purdue connection and list model IDs", disabled=not key_present):
+                try:
+                    ids = available_models()
+                    if ids:
+                        state.purdue_models = ids
+                        state.purdue_model_list_at = datetime.now(UTC).isoformat(timespec="seconds")
+                        st.success("Authenticated model list received.")
+                        st.caption("The configured model is listed." if model in ids else "The configured model is absent from this list.")
+                    else:
+                        st.warning("Purdue returned no model IDs for this account.")
+                except ProviderError as error:
+                    st.error(str(error))
+        with manual:
+            override = st.selectbox("Research approach (optional)", ("auto", *actions),
+                                    format_func=lambda value: "Choose automatically" if value == "auto" else LABELS[value],
+                                    key=approach_key)
+            st.caption("The app sends what-if and scenario questions to scenario analysis, missing-evidence questions to "
+                       "evidence review, and other questions to assumption review. Remove an active scenario before proposing another.")
+            question = st.text_input("Question for manual research", max_chars=600, key=f"manual-draft-{version}-{thread}")
+            try:
+                question = research_question(question)
+                action = override if override in actions else infer_research_action(question, scenario_allowed=not active)
+                history = _history(records, version, thread)
+                prompt = build_prompt(evidence, action, question=question, history=history)
+            except ValueError as error:
+                st.warning(str(error))
+                prompt = None
+            if prompt is not None:
+                st.caption("Copy the exact prompt before using it with your research provider.")
+                st.code(prompt, language="text", wrap_lines=True)
+                st.download_button("Download exact manual prompt", prompt, "boilerportfolio-prompt.txt")
+            with st.form(f"manual-{version}-{thread}", clear_on_submit=True):
+                manual_model = st.text_input("Provider and actual model ID")
+                raw = st.text_area("Genuine raw AI response")
+                genuine = st.checkbox("I used this exact prompt and pasted genuine AI output.")
+                if st.form_submit_button("Validate manual response", disabled=prompt is None):
+                    try:
+                        records.append(import_manual_response(evidence, action, raw, manual_model, genuine=genuine,
+                                                              question=question, history=history, conversation=thread))
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.rerun()
+        with archive:
+            if records:
+                index = st.selectbox("Inspect a saved answer", range(len(records) - 1, -1, -1),
+                                     format_func=lambda i: f"{i + 1} · {records[i].question or LABELS[records[i].action]}")
+                selected = records[index]
+                _technical_record(selected)
+                if selected.conversation != thread and st.button("Open this conversation"):
+                    state.research_thread = selected.conversation
+                    st.rerun()
+            uploaded = st.file_uploader("Private review log", type="json", key="blocked-turn-archive")
+            if st.button("Open blocked turn", disabled=uploaded is None):
+                try:
+                    records.append(import_blocked_turn(uploaded.getvalue(), evidence, thread))
+                except (ValueError, UnicodeError) as error:
+                    st.error(str(error))
+                else:
+                    st.rerun()
+            if records:
+                export = {"records": [asdict(item) for item in records], "events": state.research_events}
+                st.download_button("Download private review log", json.dumps(export, indent=2, ensure_ascii=False),
+                                   "boilerportfolio.ai-review.json", "application/json")
+
+
+def _technical_record(row):
+    st.caption(f"{row.route} · {row.model} · {row.recorded_at_utc}")
+    st.text(f"AI response validation: {row.guard_result}")
+    for correction in getattr(row, "normalization", ()):
+        st.text(correction)
+    st.caption("Original response")
+    st.code(row.raw_response, language="text", wrap_lines=True)
+    st.caption("Exact prompt")
+    st.code(row.prompt, language="text", wrap_lines=True)
+    st.caption("Financial sources sent")
+    st.json(row.evidence)
+
+
+def _message(paragraph):
+    """Wrap plain research prose without rendering untrusted Markdown or links."""
+    st.html(f'<p style="white-space:pre-wrap;overflow-wrap:anywhere">{escape(paragraph)}</p>')
+
+
+def _render_turn(row, index, records, events, evidence, baseline_version, policy):
+    with st.chat_message("user"):
+        _message(row.question or LABELS[row.action])
+    with st.chat_message("assistant"):
+        st.caption("Purdue research" if row.route == "purdue_api" else
+                   "Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
+        if row.finding:
+            st.markdown("**Research finding**")
+            _message(row.finding["claim"])
+            _message(row.finding["concern"])
+            for key, title in (("decision_implication", "Why it matters"), ("limitations", "What we still don't know"),
+                               ("verification_step", "Suggested next step")):
+                st.markdown(f"**{title}**")
+                _message(row.finding[key])
+            for metric in row.finding.get("fact_refs", []):
+                value, unit, _, label = row.evidence["evidence"]["CASE-METRICS"]["metrics"][metric]
+                formatted = f"${value:,.2f}" if unit in ("USD", "USD/share", "USD millions") else f"{value:,.2f}%"
+                suffix = {"USD/share": " per share", "USD millions": " million"}.get(unit, "")
+                st.text(f"{label}: {formatted}{suffix}")
+            st.caption("Passed automated checks. Financial conclusions still need independent analyst review.")
+            with st.expander("Supporting sources"):
                 for key in row.finding["evidence_ids"]:
                     item = row.evidence["evidence"][key]
-                    st.caption(f"{key} · {item['class']}")
+                    title = SOURCE_TITLES.get(key, key)
                     if item.get("source"):
-                        st.link_button(f"Open source for {key}", item["source"])
-                    st.json(item)
-            st.code(row.prompt, language="text")
-        if row.case_version != version:
-            st.warning("This record applies to a prior case. It cannot be approved or applied here.")
-        elif row.finding and row.route != "imported_archive":
-            _record_review(row, index, records, events, evidence, baseline_version, policy)
+                        st.link_button(title, item["source"])
+                    else:
+                        st.write(title)
+                    for label in ("period", "observation", "locator"):
+                        if label in item:
+                            st.caption(item[label])
+        else:
+            st.warning("This answer could not be validated. Review and scenario approval are unavailable for this answer.")
+        if row.case_version != evidence["case_version"]:
+            st.warning("This answer is from a prior case. Review and scenario approval are unavailable here.")
+        elif row.route == "imported_archive" and row.finding:
+            st.info("Archived for evidence. It does not count as a live review or allow a scenario change.")
         elif row.finding:
-            st.info("Archive replay passed the guard. It remains historical evidence without live review or scenario privileges.")
+            with st.expander("Review AI findings"):
+                _record_review(row, index, records, events, evidence, baseline_version, policy)
         elif "is a metric ID" in row.guard_result:
-            if st.button("Correct citation placement", key=f"correct-citations-{index}"):
+            if st.button("Correct source references", key=f"correct-citations-{index}"):
                 try:
                     corrected = correct_citation_placement(row, evidence)
                 except ValueError as error:
@@ -212,20 +273,19 @@ def _review_finding(records, events, evidence, baseline_version, policy, thread)
                                    "at": datetime.now(UTC).isoformat(timespec="seconds"),
                                    "changes": corrected.normalization})
                     st.rerun()
-    else:
-        st.caption("This conversation has no turns yet. Previous conversations are still in the research log.")
-    export = {"records": [asdict(item) for item in records], "events": events}
-    st.download_button("Download private review log", json.dumps(export, indent=2, ensure_ascii=False),
-                       "boilerportfolio.ai-review.json", "application/json")
+        with st.expander("Validation and original response", expanded=False):
+            _technical_record(row)
 
 
 def _record_review(row, index, records, events, evidence, baseline_version, policy):
     state = st.session_state
-    st.write(f"Analyst disposition — {row.disposition}")
+    st.write(f"Review status — {row.disposition}")
     if row.analyst_note:
         st.write(row.analyst_note)
     with st.form(f"review-{index}"):
-        disposition = st.selectbox("Disposition", ("unresolved", "accepted", "corrected", "rejected"))
+        disposition = st.selectbox("Review decision", ("unresolved", "accepted", "corrected", "rejected"),
+                                   format_func={"unresolved": "Needs more checking", "accepted": "Accept the finding",
+                                                "corrected": "Record a correction", "rejected": "Reject the finding"}.get)
         note = st.text_area("Document the source check, correction, rejection, or remaining issue")
         verified = st.checkbox("I independently checked the material source interpretation and financial relevance.")
         if st.form_submit_button("Record analyst review"):
@@ -240,7 +300,7 @@ def _record_review(row, index, records, events, evidence, baseline_version, poli
                                "source_verified": saved.source_verified})
                 st.rerun()
     if row.finding["adjustment"] is not None:
-        with st.expander("Deterministic scenario preview", expanded=row.disposition == "accepted"):
+        with st.expander("Preview the scenario", expanded=row.disposition == "accepted"):
             try:
                 _, proposed, result = preview_scenario(row, evidence, policy)
             except (ValueError, ArithmeticError) as error:
@@ -249,10 +309,12 @@ def _record_review(row, index, records, events, evidence, baseline_version, poli
                 current = evidence["evidence"]["BRIDGE"]["valuation"]["cases"][-1]["value_per_share"]
                 current_pnl = evidence["evidence"]["PORTFOLIO"]["stress"][-1]["incremental_pnl"]
                 left, right = st.columns(2)
-                left.metric("Structural intrinsic value · preview", f"${proposed.cases[-1].value_per_share:.2f}",
+                left.metric("Value per share under stress", f"${proposed.cases[-1].value_per_share:.2f}",
                             f"${proposed.cases[-1].value_per_share-current:+.2f}")
-                right.metric("Incremental structural P&L · preview", f"${result.stress[-1].incremental_pnl:,.2f}",
-                             f"${result.stress[-1].incremental_pnl-current_pnl:+,.2f}")
+                proposed_loss = max(0., -result.stress[-1].incremental_pnl)
+                current_loss = max(0., -current_pnl)
+                right.metric("Additional loss under stress", f"${proposed_loss:,.2f}",
+                             f"${proposed_loss-current_loss:+,.2f}", delta_color="inverse")
                 st.caption("Preview only. Record independent verification and acceptance before applying the scenario.")
     if row.finding["adjustment"] is not None and row.disposition == "accepted" and row.source_verified:
         if st.button("Approve and run this scenario", key=f"apply-{index}"):

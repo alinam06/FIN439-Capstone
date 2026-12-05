@@ -31,13 +31,22 @@ def table(rows, **formats):
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=formats)
 
 
+LIMIT_LABELS = {
+    "Incremental structural stress loss budget": "Additional loss under stress exceeds the limit",
+    "Direct issuer concentration cap": "Netflix position exceeds the size limit",
+    "Investment-grade bond floor": "Bond allocation is below the minimum",
+    "Structural stress loss budget": "Portfolio loss under stress exceeds the limit",
+}
+
+
 def binding(case):
     result = case.result
-    return (("Base valuation headroom is below the hurdle.",) if not result.valuation_passes else ()) + result.portfolio_failures
+    valuation = () if result.valuation_passes else ("Potential valuation upside is below the minimum.",)
+    return valuation + tuple(LIMIT_LABELS.get(reason, reason) for reason in result.portfolio_failures)
 
 
 def action(case):
-    return "Hold at zero direct exposure" if case.result.cleared_weight == 0 else "Review cleared weight"
+    return "Do not initiate a position" if case.result.cleared_weight == 0 else "Review cleared weight"
 
 
 def signed_usd(value):
@@ -55,7 +64,7 @@ def decision_conditions(case, *, include_valuation=True):
         st.write(f"**Valuation.** At this base value and hurdle, a comparable price of "
                  f"{usd(base / (1 + policy.minimum_headroom), 2)} or lower would meet the screen. Verify the quote and disclosures before a new decision.")
     limit = policy.max_incremental_stress_loss * policy.portfolio_value
-    st.write(f"**Downside.** Incremental structural loss of {usd(-result.stress[-1].incremental_pnl)} versus a "
+    st.write(f"**Downside.** Additional loss under stress of {usd(-result.stress[-1].incremental_pnl)} versus a "
              f"{usd(limit)} budget. Review position size and the funding sleeve under the approved stress assumptions.")
     st.write("**Implementation.** Verify liquidity reserve eligibility, indirect issuer exposure, execution capacity and costs. "
              "Resolve the standalone transaction scope and approve the mandate.")
@@ -70,22 +79,22 @@ def overview(case, baseline, adjustment):
         with st.container(border=True, key="terminal-card-investment", gap="small"):
             st.caption("PROPOSED INVESTMENT ACTION")
             if binding(case):
-                st.badge("Modeled gates blocked", color="red")
+                st.badge("Investment requirements not met", color="red")
             st.subheader(action(case))
-            st.write(f"Modeled eligible {result.modeled_eligible_weight:.2%} · Cleared weight {result.cleared_weight:.2%}")
+            st.write(f"Eligible investment weight {result.modeled_eligible_weight:.2%} · Cleared weight {result.cleared_weight:.2%}")
     with review:
         with st.container(border=True, key="terminal-card-review", gap="small"):
             st.caption("PROPOSED SYSTEM USE")
             if not ready:
-                st.badge("Human review pending", color="orange")
+                st.badge("Awaiting analyst review", color="orange")
             st.subheader("Defer pending verification" if not ready else "Pending committee judgment")
             st.write("System approval is blocked pending current AI review." if not ready else
-                     "Current AI dispositions are recorded. Committee validation remains open.")
+                     "The current AI findings have been reviewed. The committee has yet to decide on system use.")
     st.caption(f"Netflix, Inc. (NFLX) · January {packet.analysis_at.day}, {packet.analysis_at.year} post-filing analysis · Analyst approval pending · Live authorization $0")
     budget = policy.max_incremental_stress_loss * policy.portfolio_value
     loss = -result.stress[-1].incremental_pnl
     metrics([("Historical close", usd(packet.price, 2)), ("Base value", usd(packet.cases[1].value_per_share, 2)),
-             ("Valuation gap", f"{result.headroom:+.2%}"), cash_metric("Portfolio value", policy.portfolio_value)])
+             ("Potential upside", f"{result.headroom:+.2%}", "Base intrinsic value divided by the historical closing price, minus one."), cash_metric("Portfolio value", policy.portfolio_value)])
     metrics([cash_metric("Proposed buy", result.buy_dollars),
              cash_metric("Cleared amount", result.cleared_weight * policy.portfolio_value),
              cash_metric("Added loss", max(loss, 0)), cash_metric("Loss budget", budget)])
@@ -96,10 +105,10 @@ def overview(case, baseline, adjustment):
             st.subheader("Investment thesis")
             st.write(f"The standalone base case implies {abs(result.headroom):.2%} "
                      f"{'upside' if result.headroom >= 0 else 'downside'} relative to the historical close. "
-                     f"The funded overlay {'exceeds' if loss > budget else 'stays within'} the incremental structural loss budget.")
+                     f"The proposed Netflix investment {'exceeds' if loss > budget else 'stays within'} the limit on additional loss under stress.")
             failures = []
             if not result.valuation_passes:
-                failures.append(f"Valuation hurdle: {result.headroom:+.2%} actual vs {policy.minimum_headroom:+.2%} required.")
+                failures.append(f"Potential valuation upside: {result.headroom:+.2%} actual vs {policy.minimum_headroom:+.2%} required.")
             for failure in result.portfolio_failures:
                 if failure == "Incremental structural stress loss budget":
                     detail = f"{usd(loss, 2)} actual vs {usd(budget)} budget"
@@ -109,11 +118,11 @@ def overview(case, baseline, adjustment):
                     detail = f"{result.proposed_weights[1]:.2%} actual vs {policy.min_bond_weight:.2%} minimum"
                 else:
                     detail = f"{-result.stress[-1].proposed_pnl / policy.portfolio_value:.2%} actual vs {policy.max_stress_loss:.2%} maximum"
-                failures.append(f"{failure}: {detail}.")
+                failures.append(f"{LIMIT_LABELS.get(failure, failure)}: {detail}.")
             if failures:
                 st.warning("  \n".join(failures))
             else:
-                st.caption("Modeled screens pass. Mandate and implementation evidence remain unresolved.")
+                st.caption("Investment tests pass. The mandate and ability to carry out the trade still need review.")
             st.altair_chart(charts.loss_budget_chart(max(loss, 0), budget), width="stretch", theme=None)
             st.caption(f"Added loss {usd(max(loss, 0), 2)} · Allowed {usd(budget, 2)} · Over budget {usd(max(loss - budget, 0), 2)}")
             trigger = packet.cases[1].value_per_share / (1 + policy.minimum_headroom)
@@ -278,8 +287,8 @@ def portfolio_controls(case, apply):
             cols = st.columns(4)
             bonds = cols[0].number_input("IG bond floor (%)", 0., 100., policy.min_bond_weight * 100)
             liquidity = cols[1].number_input("Proposed liquidity reserve (%)", 0., 100., policy.liquidity_reserve * 100)
-            budget = cols[2].number_input("Incremental stress limit (%)", 0., 100., policy.max_incremental_stress_loss * 100)
-            hurdle = cols[3].number_input("Minimum valuation upside (%)", 0., 100., policy.minimum_headroom * 100)
+            budget = cols[2].number_input("Additional loss limit (%)", 0., 100., policy.max_incremental_stress_loss * 100)
+            hurdle = cols[3].number_input("Minimum potential upside (%)", 0., 100., policy.minimum_headroom * 100)
             if st.form_submit_button("Evaluate hypothetical position"):
                 apply(replace(inputs, policy=replace(policy, portfolio_value=nav, horizon_years=years,
                       annual_net_objective=objective / 100, reference_equity_weight=reference / 100,
@@ -340,7 +349,7 @@ def historical_comparison(overlay, reference):
         rounded = round(difference, 2)
         label = higher if rounded > 0 else lower if rounded < 0 else same
         results.append(f"{label} ({difference:+.2f} pp)" if rounded else label)
-    return f"Relative to the VT/LQD proxy in this window, the funded overlay {results[0]}, {results[1]}, and {results[2]}."
+    return f"Relative to the VT/LQD proxy in this window, the proposed Netflix investment {results[0]}, {results[1]}, and {results[2]}."
 
 
 def market(case):
@@ -371,11 +380,11 @@ def market(case):
     try:
         hypothetical = evaluate_overlay(case.packet, policy)
     except ValueError as error:
-        st.warning(f"Funded historical overlay unavailable for this research allocation. {error}")
+        st.warning(f"The proposed Netflix investment could not be compared for this allocation. {error}")
     else:
         equity, bonds, issuer = hypothetical.proposed_weights
         overlay = portfolio_path(window, (issuer, equity, bonds), initial_weights=base, trade_rate=rate, annual_fee=annual_fee)
-        paths["Funded NFLX overlay"] = overlay.nav
+        paths["Proposed Netflix investment"] = overlay.nav
     asset_paths = np.vstack((np.ones(3), np.cumprod(1 + window.monthly_returns, axis=0))) * 10_000
     vol, covariance, correlation = annual_risk(window.monthly_returns)
     instrument_mode = st.segmented_control("Research view", ["Portfolio paths", "Individual assets"], default="Portfolio paths")
@@ -387,8 +396,8 @@ def market(case):
     metrics([(label, f"{selected_stats[key]:.2%}") for key, label in (
         ("cumulative", "Cumulative return"), ("annualized", "Annualized return"),
         ("volatility", "Annualized volatility"), ("max_drawdown", "Maximum drawdown"))])
-    if not individual and "Funded NFLX overlay" in paths:
-        comparison = performance(paths["Funded NFLX overlay"])
+    if not individual and "Proposed Netflix investment" in paths:
+        comparison = performance(paths["Proposed Netflix investment"])
         reference = performance(ref.nav)
         st.write(historical_comparison(comparison, reference))
     st.caption("Realized differences for the selected window. Portfolio values include the stated fees; individual asset paths are gross.")
@@ -418,7 +427,7 @@ def market(case):
         st.write("VT represents global equity. LQD represents U.S. investment-grade corporate credit. The 60/40 is a proxy for this pair.")
         st.write(f"Asset series use consecutive adjusted closes, with no separate dividend additions. Portfolio paths use annual January "
                  f"rebalancing after entry, drift between rebalances, {rate * 10000:.1f} bp per dollar traded and "
-                 f"{annual_fee * 10000:.1f} bp annual recurring fee applied monthly. The reference starts invested. The overlay charges its entry trade.")
+                 f"{annual_fee * 10000:.1f} bp annual recurring fee applied monthly. The reference starts invested. The comparison includes trading costs for the initial Netflix purchase.")
         st.write("Annualized returns are geometric. Sample volatility scales by √12 and covariance by 12. The overlay is a retrospective "
                  "allocation comparison. Later corporate-action adjustments and the absence of out-of-sample validation limit its use.")
         table([{"Symbol": symbol, "Provider": "Alpha Vantage", "Retrieved UTC": timestamp}
@@ -447,10 +456,10 @@ def risk(case, held, adjustment, apply):
         st.write(f"Approved structural sensitivity: {adjustment['driver']} · {adjustment['delta']:+.2f} percentage points.")
     st.altair_chart(charts.stress_chart(held.result, case.result), width="stretch", theme=None)
     table([{"Scenario": a.scenario.replace("_", " ").title(), "Active reference P&L": a.reference_pnl,
-            "Active funded P&L": a.proposed_pnl, "Held incremental P&L": h.incremental_pnl,
-            "Active incremental P&L": a.incremental_pnl} for h, a in zip(held.result.stress, case.result.stress, strict=True)],
+            "With Netflix": a.proposed_pnl, "Previous added gain/loss": h.incremental_pnl,
+            "Current added gain/loss": a.incremental_pnl} for h, a in zip(held.result.stress, case.result.stress, strict=True)],
           **{name: st.column_config.NumberColumn(format="dollar") for name in (
-              "Active reference P&L", "Active funded P&L", "Held incremental P&L", "Active incremental P&L")})
+              "Active reference P&L", "With Netflix", "Previous added gain/loss", "Current added gain/loss")})
     st.write(f"**Held action:** {action(held)} · **Active action:** {action(case)}")
     for label, item in (("Held constraints", held), ("Active constraints", case)):
         st.write(f"**{label}** — {' · '.join(binding(item)) or 'No modeled limit breached. Implementation review remains open.'}")

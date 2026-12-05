@@ -79,3 +79,9 @@ Replaced the browser-sensitive allocation chart with two independently laid out 
 Inspected the student's genuine Purdue export. The model placed approved metric `structural_pnl` alongside source `NETFLIX-CONTENT` in `evidence_ids`. The older prompt relied on the embedded packet and generic field examples to communicate the allowed namespaces. Broadened the prompt's explicit guidance, with source and metric allowlists and an example. A local, analyst-initiated citation correction moves only exact known metric IDs and reruns the entire guard. The genuine original export is preserved in private validation. No provider retry or approval was performed.
 
 All 47 tests passed, all seven pages rendered in AppTest, and the financial baseline is unchanged. Actual browser access remained unavailable, so the README includes a laptop-width and browser zoom checklist.
+
+### 2026-12-05 — Stage 4D chat-first usability refinement
+
+Continued from `92397d8`. Rephrased decision labels and limit explanations in plain language while retaining calculation definitions in tooltips and methodology. Replaced the primary research form with one native chat input, actionable question shortcuts and chronological turns. A deterministic rule routes scenario requests, evidence gaps and other research. Advanced controls offer a manual override and show the exact prompts, raw replies, source packets, provider tools, archives, manual entry and audit exports. Supporting sources and analyst review stay with each answer.
+
+The same Purdue request, citation repair, stale-case checks, approval guard and finance engines remain in use. Automated testing covered the updated chat submission and follow-up paths with mocked provider transport, offline short cuts, and the archived genuine Stage 4C response remains private. All 49 tests passed. No live research or Locked Changed-Input run was performed during Stage 4D. Browser visual checks remain pending.

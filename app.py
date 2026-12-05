@@ -59,7 +59,7 @@ def main():
 
     st.caption("LATER-VINTAGE RESEARCH" if page == "Market Research" else
                "NFLX · HISTORICAL JANUARY DECISION")
-    st.title(page)
+    st.title("Research Copilot" if page == "AI Research Copilot" else page)
     if page == "Executive Overview":
         overview(case, baseline, adjustment)
     elif page == "Company Analysis":
