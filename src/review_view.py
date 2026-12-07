@@ -44,7 +44,7 @@ SOURCE_TITLES = {
 SUGGESTIONS = (
     ("Earnings quality", "What do reported operating income and cash flow say about earnings quality?"),
     ("Investment barriers", "Which investment requirements are not met, and what evidence is missing?"),
-    ("Challenge the valuation", "Challenge a material assumption in the Netflix valuation using the filing."),
+    ("Challenge the valuation", "Challenge the Netflix valuation. Give a credible case for both higher and lower value from the approved evidence."),
     ("Explore downside", "What if forecast growth slows? Propose a downside scenario to test."),
 )
 
@@ -317,8 +317,14 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
             if row.route != "purdue_api":
                 st.caption("Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
             if row.finding:
-                st.markdown("**Answer**")
+                directions = row.finding.get("valuation_sources")
+                st.markdown("**Higher-value case**" if directions else "**Answer**")
+                if directions:
+                    st.caption(SOURCE_TITLES[directions["higher"]])
                 _message(row.finding["claim"])
+                if directions:
+                    st.markdown("**Lower-value case**")
+                    st.caption(SOURCE_TITLES[directions["lower"]])
                 _message(row.finding["concern"])
                 for key, title in (("decision_implication", "Why it matters"), ("limitations", "What we still don't know"),
                                    ("verification_step", "Suggested next step")):
@@ -343,6 +349,7 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
                                 st.caption(item[label])
             else:
                 st.warning("This answer could not be validated. Review and scenario approval are unavailable for this answer.")
+        _numeric_verification(row, direct)
         if row.case_version != evidence["case_version"]:
             st.warning("This answer is from a prior case. Review and scenario approval are unavailable here.")
         elif row.route == "imported_archive" and row.finding:
@@ -364,6 +371,32 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
                     st.rerun()
         with st.expander("Validation and original response", expanded=False):
             _technical_record(row)
+
+
+def _numeric_verification(row, direct):
+    if not row.finding:
+        st.caption("AI claims are unverified. Any visible financial results come from the calculation engine.")
+        return
+    checked = row.finding.get("verified_claims", [])
+    metrics = row.evidence["evidence"].get("CASE-METRICS", {}).get("metrics", {})
+    references = []
+    for key in row.finding.get("fact_refs", ()):
+        value, unit, source, label = metrics[key]
+        references.append({"Metric": label, "Reported or modeled": (
+            "Reported financial fact" if source == "SEC-FY" else "Observed market reference" if source == "MARKET"
+            else "Policy assumption" if source == "POLICY" else "Model calculation"),
+            "Verified value": f"{value:,.8g} {unit}", "Source": source})
+    for item in checked:
+        references.append({"Metric": item["metric"], "Reported or modeled": item["class"],
+                           "Verified value": f"{item['claim']} (source: {item['value']:,.8g} {item['unit']})",
+                           "Source": item["source"]})
+    if references:
+        with st.expander(f"Numerical verification · {len(references)} matched"):
+            st.caption(f"Case version {row.case_version}. Values and sources matched. "
+                       "Independent review still determines whether the interpretation is financially correct.")
+            st.dataframe(references, hide_index=True, width="stretch")
+    elif direct:
+        st.caption("Figures come from the model or cited filing. The AI supplied interpretation only.")
 
 
 KEY_FIGURES = {

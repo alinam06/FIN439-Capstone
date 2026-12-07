@@ -1,6 +1,7 @@
 """Financial workspace views. All January results come from the active case."""
 
 from dataclasses import replace
+from math import floor
 
 import numpy as np
 import pandas as pd
@@ -9,8 +10,9 @@ import streamlit as st
 from src import charts, research_data, valuation
 from src.ai_review import system_review_ready
 from src.formatting import short_usd
+from src.decision_tools import comparison_values, maximum_position, preview_decision, reverse_growth
 from src.historical_analytics import align_returns, annual_risk, drawdown, performance, portfolio_path
-from src.integration import case_assumptions, evaluate_overlay
+from src.integration import ValuationInputs, case_assumptions, evaluate_overlay
 from src.presentation import chart, figures, insight, metrics, panel
 from src.provider_state import load_provider_snapshots, monthly_coverage_status, status_rows
 from src.reported_facts import FILING, reported_facts, reported_trend, statement_history
@@ -56,7 +58,7 @@ def decision_conditions(case, *, include_valuation=True):
     base = packet.cases[1].value_per_share
     if include_valuation:
         st.write(f"**Valuation.** At this base value and hurdle, a comparable price of "
-                 f"{usd(base / (1 + policy.minimum_headroom), 2)} or lower would meet the screen. Verify the quote and disclosures before a new decision.")
+                 f"{usd(floor(base / (1 + policy.minimum_headroom) * 100) / 100, 2)} or lower would meet the screen. Verify the quote and disclosures before a new decision.")
     limit = policy.max_incremental_stress_loss * policy.portfolio_value
     st.write(f"**Downside.** Additional loss under stress of {usd(-result.stress[-1].incremental_pnl)} versus a "
              f"{usd(limit)} budget. Review position size and the funding sleeve under the approved stress assumptions.")
@@ -116,7 +118,8 @@ def overview(case, baseline, adjustment):
         with panel("valuation-comparison", "What is Netflix worth?", "USD per share · dashed line marks the historical close"):
             chart(charts.valuation_chart(packet))
             trigger = base / (1 + policy.minimum_headroom)
-            st.write(f"**Reconsider at {usd(trigger, 2)} or lower** at this valuation and hurdle. Portfolio and execution checks still apply.")
+            st.write(f"**Valuation threshold ≈ {usd(trigger, 2)}.** At whole cents, "
+                     f"{usd(floor(trigger * 100) / 100, 2)} or lower satisfies this screen. Portfolio and execution checks still apply.")
     with right:
         with panel("stress-budget", "Portfolio downside", "Additional modeled loss versus the mandate’s risk budget"):
             chart(charts.loss_budget_chart(loss, budget))
@@ -135,6 +138,7 @@ def overview(case, baseline, adjustment):
         st.session_state.workspace_page = "AI Research Copilot"
 
     actions[2].button("Research this decision", on_click=open_decision_research)
+    reconsideration(case)
     with st.expander("Portfolio allocation and conditions for reconsideration"):
         st.html(charts.allocation_chart(result))
         st.caption("Proposed weights include trade costs.")
@@ -152,6 +156,57 @@ def overview(case, baseline, adjustment):
     with st.expander("System-use decision criteria"):
         st.markdown("**Approve** after reproduction, review, and intended-use checks. **Revise** for a repairable material weakness. "
                     "**Defer** for incomplete evidence or review. **Reject** if contradictory evidence or failed controls make the intended use unreliable.")
+
+
+def reconsideration(case):
+    packet, policy = case.packet, case.inputs.policy
+    base = packet.cases[1].value_per_share
+    target = packet.price * (1 + policy.minimum_headroom)
+    with panel("opportunity", "Investment reconsideration",
+               "Valuation, position sizing and authorization are separate tests."):
+        figures([("Low estimate", usd(packet.cases[0].value_per_share, 2)),
+                 ("Base estimate", usd(base, 2)), ("High estimate", usd(packet.cases[2].value_per_share, 2)),
+                 ("Severe deterioration", usd(packet.cases[-1].value_per_share, 2))])
+        left, right = st.columns(2, gap="medium")
+        with left:
+            st.markdown("**Valuation hurdle**")
+            st.write(f"At the {usd(packet.price, 2)} reference close, intrinsic value must reach at least "
+                     f"{usd(target, 2)} per share to meet the {policy.minimum_headroom:.1%} upside hurdle. "
+                     f"With base value fixed, the maximum purchase price in whole cents is "
+                     f"{usd(floor(base / (1 + policy.minimum_headroom) * 100) / 100, 2)}.")
+            try:
+                reverse = reverse_growth(case, target)
+            except (ValueError, ArithmeticError) as error:
+                st.warning(str(error))
+            else:
+                if reverse.solution is None:
+                    st.write(f"No feasible uniform annual revenue-growth shift within the tested ±5 percentage points. "
+                             f"The highest valid base value was {usd(reverse.ceiling, 2)}.")
+                else:
+                    st.write(f"First qualifying modeled shift: {reverse.solution * 100:+.4f} percentage points "
+                             f"in every forecast year versus the original revenue path "
+                             f"({(reverse.solution-reverse.current_shift) * 100:+.4f} points from the active setting). "
+                             f"Resulting base value {usd(reverse.reached, 2)}.")
+                st.caption("Changes only the base revenue-growth path. Discount rate, terminal growth, other inputs and the cash bridge are held fixed.")
+        with right:
+            st.markdown("**Maximum position under portfolio limits**")
+            try:
+                limit = maximum_position(packet, policy)
+            except (ValueError, ArithmeticError) as error:
+                st.warning(str(error))
+            else:
+                if limit is None:
+                    st.write("No position meets the funding and modeled portfolio limits under these assumptions.")
+                else:
+                    st.write(f"{limit.start_weight:.5%} of starting assets ({usd(limit.result.buy_dollars, 2)}). "
+                             f"Post-cost direct weight {limit.result.proposed_weights[2]:.5%}. "
+                             f"Binding limit: {limit.binding.lower()}.")
+                    st.caption(f"{policy.funding_sleeve} sale {usd(limit.result.funding_sale_dollars, 2)} "
+                               f"includes {usd(limit.result.trading_cost, 2)} in two-sided fees. "
+                               "This is a modeled sizing boundary. No trade is authorized.")
+        with st.expander("Independent requirements still to resolve"):
+            for item in (*requirement_details(case), *case.result.evidence_gaps):
+                st.write(item)
 
 
 def valuation_controls(case, apply):
@@ -487,38 +542,67 @@ def market(case):
                for symbol, timestamp in window.vintages.items()])
 
 
-def risk(case, held, adjustment, apply):
-    if st.button("Set current case as comparison baseline"):
-        st.session_state.held_case = case
-        held = case
-    metrics([("Held base value", usd(held.packet.cases[1].value_per_share, 2)),
-             ("Active base value", usd(case.packet.cases[1].value_per_share, 2)),
-             cash_metric("Baseline extra loss", max(0, -held.result.stress[-1].incremental_pnl)),
-             cash_metric("Current extra loss", max(0, -case.result.stress[-1].incremental_pnl))])
+def risk(case, adjustment):
+    version = case.version
+    state = st.session_state
+    if st.button("Reset scenario preview"):
+        state.pop("lab_preview", None)
+        state.lab_reset = state.get("lab_reset", 0) + 1
+    with st.form(f"scenario-lab-{version}-{state.get('lab_reset', 0)}"):
+        left, center, right = st.columns(3)
+        values, policy = case.inputs.valuation, case.inputs.policy
+        wacc = left.number_input("Operating-case WACC (%)", 5., 20., values.wacc * 100, format="%.3f")
+        terminal = center.number_input("Terminal growth (%)", 0., 6., values.terminal_growth * 100, format="%.3f")
+        shift = right.number_input("Forecast revenue-growth shift (pp)", -5., 5., values.growth_shift * 100, format="%.3f")
+        price = left.number_input("Assumed purchase price (USD/share)", .01, 100000., case.packet.price, format="%.4f")
+        size = center.number_input("Proposed purchase (% of starting portfolio)", 0., 100., policy.proposed_weight * 100,
+                                   format="%.4f")
+        budget = right.number_input("Additional stress-loss budget (%)", 0., 100.,
+                                    policy.max_incremental_stress_loss * 100, format="%.4f")
+        with st.expander("Funding-sleeve stress assumptions"):
+            equity_col, bond_col = st.columns(2)
+            equity = equity_col.number_input("Global equity shock (%)", -100., 100., policy.equity_shock * 100)
+            bonds = bond_col.number_input("Investment-grade bond shock (%)", -100., 100., policy.bond_shock * 100)
+        if st.form_submit_button("Calculate scenario preview"):
+            state.pop("lab_preview", None)
+            try:
+                preview = preview_decision(case, assumptions=ValuationInputs(wacc / 100, terminal / 100, shift / 100),
+                                           purchase_price=price, position=size / 100, loss_budget=budget / 100,
+                                           adjustment=adjustment, sleeve_shocks=(equity / 100, bonds / 100))
+            except (ValueError, ArithmeticError) as error:
+                st.error(str(error))
+            else:
+                state.lab_preview = (version, preview)
+    st.caption("Preview only. The active January case is unchanged. WACC and growth affect the low, base and high cases. "
+               "The severe business assumptions are held fixed. A different purchase price reprices every stress case.")
     if adjustment:
-        st.write(f"Approved structural sensitivity: {adjustment['driver']} · {adjustment['delta']:+.2f} percentage points.")
-    with panel("scenario-comparison", "Downside across valuation cases",
-               "Additional portfolio gain or loss from the proposed trade · USD"):
-        chart(charts.stress_chart(held.result, case.result))
-    with st.expander("Exact scenario results"):
-        table([{"Scenario": a.scenario.replace("_", " ").title(), "Active reference P&L": a.reference_pnl,
-                "With Netflix": a.proposed_pnl, "Previous added gain/loss": h.incremental_pnl,
-                "Current added gain/loss": a.incremental_pnl} for h, a in zip(held.result.stress, case.result.stress, strict=True)],
-              **{name: st.column_config.NumberColumn(format="dollar") for name in (
-                  "Active reference P&L", "With Netflix", "Previous added gain/loss", "Current added gain/loss")})
-    insight(f"Baseline: {action(held)}. Active case: {action(case)}.", label="Investment recommendation.")
-    with st.expander("Compare investment requirements"):
-        for label, item in (("Baseline", held), ("Active case", case)):
-            st.write(f"**{label}** · {' '.join(requirement_details(item)) or 'Implementation review remains open.'}")
-    with st.expander("Edit scenario shocks"):
-        with st.form("risk-controls"):
-            policy = case.inputs.policy
-            left, right = st.columns(2)
-            equity = left.number_input("Global equity shock (%)", -100., 100., policy.equity_shock * 100)
-            bond = right.number_input("IG bond shock (%)", -100., 100., policy.bond_shock * 100)
-            if st.form_submit_button("Apply scenario shocks"):
-                apply(replace(case.inputs, policy=replace(policy, equity_shock=equity / 100, bond_shock=bond / 100)))
-    valuation_controls(case, apply)
-    portfolio_controls(case, apply)
-    with st.expander("Reconsideration conditions"):
+        st.markdown(f"**Approved structural sensitivity carried forward.** {adjustment['driver']} "
+                    f"{adjustment['delta']:+.2f} percentage points.")
+    saved = state.get("lab_preview")
+    candidate = saved[1] if saved and saved[0] == version else None
+    baseline = comparison_values(case.packet, case.result, case.packet.price)
+    current = comparison_values(candidate.packet, candidate.result, candidate.price) if candidate else baseline
+    baseline_budget = policy.max_incremental_stress_loss * policy.portfolio_value
+    rows = [{"Measure": title, "Active case": formatter(baseline[key]), "Preview": formatter(current[key])}
+            for key, title, formatter in (
+                ("price", "Reference or assumed purchase price", lambda value: usd(value, 2)),
+                ("intrinsic", "Base intrinsic value per share", lambda value: usd(value, 2)),
+                ("upside_pp", "Implied upside / downside", lambda value: f"{value:+.2f}%"),
+                ("buy_usd", "Proposed investment", usd),
+                ("incremental_loss_usd", "Additional structural loss (gain if negative)", lambda value: signed_usd(value)),
+                ("eligible_pp", "Modeled eligible weight", lambda value: f"{value:.2f}%"),
+                ("cleared_pp", "Authorized weight", lambda value: f"{value:.2f}%"),
+                ("investment_action", "Investment recommendation", str),
+                ("system_use", "System-use recommendation", str),
+            )]
+    rows.insert(5, {"Measure": "Additional stress-loss budget", "Active case": usd(baseline_budget),
+                    "Preview": usd(candidate.stress_budget if candidate else baseline_budget)})
+    rows.insert(6, {"Measure": "Valuation screen", **{label: "Pass" if result["valuation_passes"] else "Fail"
+                    for label, result in (("Active case", baseline), ("Preview", current))}})
+    rows.insert(7, {"Measure": "Portfolio limits", **{label: ", ".join(result["failed_limits"]) or "Pass"
+                    for label, result in (("Active case", baseline), ("Preview", current))}})
+    with panel("scenario-comparison", "Investment decision comparison"):
+        table(rows)
+        chart(charts.stress_chart(case.result, candidate.result if candidate else case.result))
+    with st.expander("Reconsideration and execution requirements"):
         decision_conditions(case)

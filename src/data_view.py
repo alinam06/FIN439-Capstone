@@ -4,8 +4,9 @@ import streamlit as st
 
 from src import research_data
 from src.presentation import panel
+from src.locked_view import locked_record_view
 from src.provider_state import load_provider_snapshots, monthly_coverage_status, status_rows
-from src.workspace import export_case, restore_case
+from src.workspace import calculate_case, export_case, restore_case
 from src.workspace_views import table
 
 DATASETS = ("NFLX", "VT", "LQD", "sec-nflx")
@@ -42,7 +43,7 @@ def cached_coverage(snapshots, invalid):
 
 
 def data_validation(case, restore):
-    providers, files, evidence = st.tabs(["Sources & refresh", "Case files", "Validation"])
+    providers, files, evidence, locked = st.tabs(["Sources & refresh", "Case files", "Validation", "Locked Changed-Input Record"])
     with providers:
         snapshots, invalid = load_provider_snapshots()
         with panel("source-status", "Financial sources and AI access",
@@ -93,3 +94,5 @@ def data_validation(case, restore):
                     "- docs/december-7-validation.md · Financial answers, UI checks, and remaining live verification")
         st.code("python -m unittest discover -s tests -v\npython -m src.integration\npython -m streamlit run app.py", language="bash")
         st.caption("After installing dependencies, the frozen calculation requires no internet, private snapshots, or keys.")
+    with locked:
+        locked_record_view(calculate_case())

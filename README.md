@@ -190,3 +190,19 @@ From the repository root, run `python3 -m src.local_settings` to use Purdue or `
 In Chrome set zoom to 100% and use the responsive viewport control to set 1440 × 900. Start on Executive Overview and verify that the Netflix date, decision, valuation range, additional stress loss, risk limit, and valuation-only reconsideration threshold fit comfortably. Then review Company Analysis charts, Portfolio Intelligence funding and allocation, both Market Research windows, the Risk & Scenarios chart, the Copilot, and Data & Validation. Check chart labels, value wrapping, sidebar navigation, source links, and the effect of a practice input change. Reset to January defaults afterward. Keep this practice check separate from the assigned Locked Changed-Input Record.
 
 In the Copilot, ask about the proposed downside and then ask to explain it more simply. The first answer should show the main four stress figures, and the follow-up should refer to the same figures without repeating their display. Look under **Full financial results** and **Supporting sources** for the exact inputs and provenance. Keep any live output and independent review private. See the [reconstruction validation record](docs/presentation-validation.md).
+
+### Advanced decision tools
+
+- **Executive Overview → Investment reconsideration** separates the price threshold, intrinsic value target, and maximum funded position under modeled portfolio limits. The maximum is an analytical sizing boundary, with no trade authorization.
+- **Risk & Scenarios → Calculate scenario preview** compares the active case with hypothetical inputs. **Reset scenario preview** clears the comparison. Preview assumptions and the historical quote remain separate. Do not preview the input designated for the official experiment.
+- **Research Copilot → Challenge the valuation** asks for a credible higher-value and lower-value case and a filing disclosure for each. Expand **Numerical verification** when a response supplies numerical claims. It matches each quantity to its named metric, units, and source. Qualitative reasoning still requires independent review.
+
+### Student-led Locked Changed-Input Record
+
+In **Data & Validation → Locked Changed-Input Record**, work independently with AI off. Enter your own change, expected direction and magnitude, rationale, and expected investment decision effect without previewing the designated change. Lock and download the prediction.
+
+Save the exact downloaded file as `docs/locked-changed-input.json`. Commit that file and push your prediction commit to the course GitHub repository **before** running the designated calculation. The app needs a GitHub `origin`, the same repository checked out locally, and terminal access to its GitHub branch. A local SHA or timestamp alone cannot unlock the calculation.
+
+Upload the exact committed file, enter the full commit SHA and GitHub branch, and select **Verify GitHub and run designated change**. The app checks the file bytes in the named commit and that the commit is reachable from the branch currently reported by GitHub. If the branch tip is missing locally, fetch it and retry. The result contains the comparison and the verified pre-run commit. Preserve both exports and use them to complete the course validation record. If the app cannot verify the GitHub branch, it stops before calculating the changed case.
+
+See [advanced decision validation](docs/advanced-decision-validation.md) for known answers, test coverage, and data-monitor limitations.

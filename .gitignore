@@ -27,3 +27,6 @@ private/
 !outputs/stage4c-validation.md
 !outputs/stage4d-validation.md
 !outputs/stage4e-validation.md
+
+# Student result exports stay local until reviewed for the submission.
+locked-changed-input-result.json

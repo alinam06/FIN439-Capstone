@@ -202,8 +202,12 @@ def benchmark_annual_metrics():
                              covariance(vol, CORRELATIONS), ANNUAL_COST)
 
 
-def evaluate_overlay(packet, policy=OverlayPolicy()):
+def evaluate_overlay(packet, policy=OverlayPolicy(), *, purchase_price=None):
+    """Price January results from the evidence, or run a labeled what-if quote."""
     prices = validate_packet(packet)
+    price_basis = packet.price if purchase_price is None else purchase_price
+    if type(price_basis) not in (int, float) or not isfinite(price_basis) or price_basis <= 0:
+        raise ValueError("Hypothetical purchase price must be positive and finite.")
     if not isfinite(policy.portfolio_value) or policy.portfolio_value <= 0:
         raise ValueError("Portfolio value must be positive and finite.")
     if not all(0 <= value <= 1 for value in (
@@ -246,11 +250,11 @@ def evaluate_overlay(packet, policy=OverlayPolicy()):
     reference_pnl = equity * policy.equity_shock + bonds * policy.bond_shock
     stress = []
     for name, price in prices.items():
-        repricing = price / packet.price - 1
+        repricing = price / price_basis - 1
         proposed_pnl = reference_pnl - sale * funding_shock + buy * repricing - cost
         stress.append(StressResult(name, repricing, float(reference_pnl), float(proposed_pnl),
                                    float(proposed_pnl - reference_pnl)))
-    headroom = prices["base"] / packet.price - 1
+    headroom = prices["base"] / price_basis - 1
     valuation_passes = headroom >= policy.minimum_headroom
     portfolio_failures = tuple(label for passed, label in (
         (proposed[2] <= policy.max_direct_weight + TOL, "Direct issuer concentration cap"),

@@ -24,7 +24,7 @@ class ApplicationTests(unittest.TestCase):
         text = " ".join(item.value for item in (*app.markdown, *app.caption))
         self.assertTrue(any("Additional loss under stress exceeds the limit" in item.proto.body for item in app.get("html")))
         self.assertIn("Approved weight 0.00%", text)
-        self.assertIn("$43.52 or lower", text)
+        self.assertIn("$43.51 or lower", text)
         self.assertIn("$100,000 budget", text)
         self.assertIn("Independent review of a current AI challenge is required", text)
         app.radio(key="workspace_page").set_value("AI Research Copilot").run()

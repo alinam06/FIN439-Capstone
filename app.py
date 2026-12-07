@@ -50,7 +50,7 @@ def main():
         with st.expander("Reset decision inputs"):
             confirmed = st.checkbox("Confirm reset to January defaults")
             if st.button("Reset to default", disabled=not confirmed):
-                state.pop("held_case", None)
+                state.pop("lab_preview", None)
                 commit_inputs(DEFAULT_INPUTS, restored=True)
 
     market_selection = state.get("market_research_selection") if page == "AI Research Copilot" else None
@@ -65,7 +65,7 @@ def main():
     elif page == "Market Research":
         market(case)
     elif page == "Risk & Scenarios":
-        risk(case, state.get("held_case") or calculate_case(), adjustment, commit_inputs)
+        risk(case, adjustment)
     elif page == "AI Research Copilot":
         context = None
         if market_selection:

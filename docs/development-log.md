@@ -119,3 +119,9 @@ The authenticated catalog request failed to connect from this environment. No mo
 Saved the pre-edit checkpoint at `39862ec`. Replaced the presentation shell, built shared financial panels and figure strips, and reorganized the Executive Overview around decision, valuation, and stress headroom. Rebuilt the company and portfolio workflows around filed results and funding consequences. Market Research, Scenarios and Data & Validation use the shared panels, and the Copilot shows concise calculations with expandable supporting evidence and suppresses duplicate displays on same-result follow-ups.
 
 All 63 tests passed and the seven-page AppTest smoke ran with and without local datasets. The frozen figures reconciled. Browser capture and visual acceptance are pending because the local server bind and Chrome access were unavailable. The reconstruction does not claim a new live provider result or student validation. See [presentation validation](presentation-validation.md).
+
+### 2026-12-07 — Advanced investment decision and validation tools
+
+Read the capstone requirements and Brightspace rubric, then saved the pre-change checkpoint at `fc15c1a`. Added an engine-backed valuation reversal and funded position limit, an isolated scenario laboratory, and a student-authored prediction record that checks exact GitHub commitment before executing. Added semantic numerical claim checks and a two-sided filing-based AI challenge. The existing monitor adapters were audited and no new quote or filing endpoint was enabled.
+
+The January valuation, funded stress result and zero live authorization reconcile. All 73 tests passed, including synthetic locked-record tests. The real Locked Changed-Input Record, genuine review and live GitHub proof remain for the student. See [advanced decision validation](advanced-decision-validation.md).
