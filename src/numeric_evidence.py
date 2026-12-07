@@ -7,9 +7,9 @@ import re
 UNITS = {
     "USD": ("currency", 1), "USD thousands": ("currency", 1000),
     "USD millions": ("currency", 1000000), "USD billions": ("currency", 1000000000),
-    "USD/share": ("per_share", 1), "%": ("rate", 100), "bp": ("rate", 1), "fraction": ("rate", 10000),
+    "USD/share": ("per_share", 1), "percentage points": ("rate_change", 1), "%": ("rate", 100), "bp": ("rate", 1), "fraction": ("rate", 10000),
 }
-RESULT_UNIT = re.compile(r"\s\((USD(?: millions|/share)?|%)\)$")
+RESULT_UNIT = re.compile(r"\s\((USD(?: millions|/share)?|%|percentage points)\)$")
 
 
 def metric_catalog(workflow, results, sources):
@@ -20,7 +20,8 @@ def metric_catalog(workflow, results, sources):
             continue
         if workflow == "market":
             source, classification = "ALPHA", "Historical calculation"
-        elif workflow == "company":
+        elif "SEC-FY" in sources and (workflow == "company" or label.startswith((
+                "Reported ", "Operating cash flow", "Cash and cash equivalents", "Revenue growth", "PP&E", "Debt carrying"))):
             if label.startswith(("Reported operating margin", "Operating cash flow margin")):
                 source, classification = "SEC-FY", "Calculated from reported inputs"
             elif label.startswith(("Revenue growth", "Operating cash flow less", "Debt carrying")):
@@ -31,9 +32,11 @@ def metric_catalog(workflow, results, sources):
                 source, classification = "SEC-FY", "Reported financial fact"
         elif label.startswith("Historical close"):
             source, classification = "MARKET", "Observed market reference"
+        elif workflow in {"base_preview", "preview_stress", "reverse_valuation"}:
+            source, classification = "FORECAST", "Model scenario calculation"
         elif label.startswith(("Minimum upside", "Allowed additional stress loss")):
             source, classification = "POLICY", "Policy assumption or derived limit"
-        elif (label.startswith(("Base value", "Low case", "High case", "Price that would meet")) or
+        elif (label.startswith(("Base value", "Low case", "High case", "Severe deterioration", "Highest qualifying", "Price that would meet")) or
               label.startswith("Valuation upside") and "BRIDGE" in sources):
             source, classification = "BRIDGE", "Model calculation"
         else:

@@ -6,7 +6,9 @@ import re
 from src.ai_review import (ProviderError, ReviewRecord, _json, _timestamp, call_purdue, contains_local_secret,
                            response_object, research_question, validate_response)
 from src.financial_tools import run_financial_tool
-from src.reported_facts import statement_history
+from copilot.registry import WORKFLOWS, evidence_sources, read_market_summary
+from copilot.routing import FOLLOW_UP, route_question
+from copilot.recovery import correction_prompt, normalize_json, provider_completion, recoverable_format
 from src.numeric_evidence import metric_catalog, verify_numeric_claims
 
 TITLES = {
@@ -15,67 +17,28 @@ TITLES = {
     "portfolio": "Portfolio funding and downside",
     "decision": "Investment decision and requirements",
     "market": "Updated historical market comparison",
+    "multi": "Financial results across the requested topics",
+    "reverse_valuation": "Growth required to reach the valuation hurdle",
+    "base_preview": "Operating and portfolio scenario preview",
+    "preview_stress": "Severe business deterioration preview",
 }
 
-FOLLOW_UP = re.compile(r"\b(simpler|in plain (?:english|language)|previous answer|explain (?:that|it)|rephrase|summari[sz]e that|what does (?:that|it) mean|make that clearer)\b", re.I)
-
-
 def workflow(question, *, market=False):
-    if market:
-        return "market"
-    if re.search(r"\b(invest(?:ing|ment requirements|ment decision)?|buy|position|reconsider)\b", question, re.I):
-        if not re.search(r"\b(downside|portfolio risk|stress loss)\b", question, re.I):
-            return "decision"
-    if re.search(r"\b(portfolio|funding|allocation|stress loss|risk budget)\b", question, re.I):
-        return "portfolio"
-    if re.search(r"\b(margin|cash flow|revenue|profitability|operating (?:income|performance)|earnings|capex|capital expenditure|debt|reported|financial statements)\b", question, re.I):
-        return "company"
-    if re.search(r"\b(valuation|intrinsic|base value|upside|share price|price hurdle|wacc|terminal growth)\b", question, re.I):
-        return "valuation"
-    if re.search(r"\b(downside|loss under stress)\b", question, re.I):
-        return "portfolio"
-    return None
+    """Compatibility name for the default case-independent intent."""
+    result = route_question(question, market=market)
+    return None if result.workflow == "decline" else result.workflow
 
 
-def financial_results(name, evidence):
-    sources = evidence["evidence"]
-
-    def run(tool):
-        return run_financial_tool({"case_version": evidence["case_version"], "tool": tool, "arguments": {}},
-                                  evidence, "challenge_assumptions")
-
-    if name == "company":
-        amounts = sources["SEC-FY"]["amounts_usd_millions"]
-        facts = {**amounts, "Operating income": amounts["Reported operating income"]}
-        values = run("reported_facts")
-        trend = statement_history(facts)
-        latest = trend[-1]
-        values.update({"Revenue growth (%)": 100 * latest["Revenue growth"],
-                       "PP&E capex (USD millions)": latest["PP&E capex"],
-                       "Operating cash flow less PP&E capex (USD millions)": latest["Operating cash flow less PP&E capex"],
-                       "Debt carrying value (USD millions)": latest["Debt carrying value"]})
-        return values, {"SEC-FY": sources["SEC-FY"], "SEC-TRENDS": {
-            "source": sources["SEC-FY"]["source"], "locator": "Consolidated financial statements, printed pages 39, 41–42",
-            "period": "FY2023–25; year-end cash/debt for FY2024–25", "USD millions and decimal ratios": trend,
-        }}
-    values, ids = {}, []
-    if name in {"decision", "valuation"}:
-        values.update(run("active_valuation"))
-        ids.extend(("MARKET", "BRIDGE", "POLICY"))
-    if name in {"decision", "portfolio"}:
-        values.update(run("investment_requirements"))
-        actual, policy = sources["PORTFOLIO"], sources["POLICY"]
-        stress = actual["stress"][-1]
-        values.update({"Valuation requirement met": actual["valuation_passes"],
-                       "Approved investment (USD)": actual["cleared_weight"] * policy["portfolio_value"],
-                       "Reference stress loss (USD)": -stress["reference_pnl"],
-                       "Proposed stress loss (USD)": -stress["proposed_pnl"],
-                       "Stress budget excess (USD)": max(0, -stress["incremental_pnl"] -
-                           policy["max_incremental_stress_loss"] * policy["portfolio_value"])})
-        for label, weights in (("Reference", actual["reference_weights"]), ("Proposed", actual["proposed_weights"])):
-            for sleeve, weight in zip(("global equity", "investment-grade bonds", "direct Netflix"), weights, strict=True):
-                values[f"{label} {sleeve} (%)"] = 100 * weight
-        ids.extend(("POLICY", "PORTFOLIO", "GAPS"))
+def financial_results(name, evidence, *, topics=(), parameters=None, market_context=None):
+    if name == "market":
+        return read_market_summary(market_context)
+    tools = WORKFLOWS.get(name, ()) if name != "multi" else ()
+    tools = tuple(dict.fromkeys((*tools, *(tool for topic in topics for tool in WORKFLOWS.get(topic, (topic,))))))
+    values = {}
+    for tool in tools:
+        action = {"preview_stress": "propose_scenario", "base_preview": "local_preview"}.get(tool, "challenge_assumptions")
+        values.update(run_financial_tool({"case_version": evidence["case_version"], "tool": tool,
+                                          "arguments": parameters or {}}, evidence, action))
     priority = {
         "decision": ("Historical close (USD/share)", "Base value (USD/share)", "Valuation upside (%)",
                      "Minimum upside (%)", "Additional loss under stress (USD)", "Allowed additional stress loss (USD)",
@@ -85,16 +48,21 @@ def financial_results(name, evidence):
                       "Allowed additional stress loss (USD)", "Stress budget excess (USD)", "Funding sleeve",
                       "Proposed NFLX purchase (USD)", "Funding sale (USD)", "Trade cost (USD)"),
     }
-    values = {**{key: values[key] for key in priority.get(name, ())}, **values}
-    return values, {key: sources[key] for key in dict.fromkeys(ids)}
+    primary = priority.get(name, ())
+    if "position_limit" in topics:
+        primary = ("Maximum risk-compatible purchase (USD)", "Maximum starting allocation (%)",
+                   "Funding sale at the limit (USD)", "Trading cost at the limit (USD)") + primary
+    values = {**{key: values[key] for key in primary if key in values}, **values}
+    return values, evidence_sources(evidence, tools)
 
 
-def prepare_answer(evidence, question, name, values, sources, *, previous=None, conversation=1):
+def prepare_answer(evidence, question, name, values, sources, *, previous=None, conversation=1, topics=(), parameters=None):
     """Record the deterministic answer even when there is no provider connection."""
     cleaned = research_question(question)
     version = evidence["case_version"]
     selected = {"case_version": version, "workflow": name, "results": values, "sources": sources,
-                "numeric_metrics": metric_catalog(name, values, sources)}
+                "numeric_metrics": metric_catalog(name, values, sources), "topics": topics,
+                "parameters": parameters or {}}
     prompt = ("Answer the analyst's financial question directly, in plain language, from the supplied "
               "calculation and sources. The app already displays the numbers. Explain their meaning, "
               "using no numbers, percent signs, or money symbols in your prose. Do not claim that the "
@@ -104,7 +72,7 @@ def prepare_answer(evidence, question, name, values, sources, *, previous=None, 
               "using the case version, answer text, and nonempty source_ids with exact source keys. "
               "Optionally provide a claims array. Each claim requires the exact metric name and its source "
               "from numeric_metrics, a numeric value, unit, and integer decimals. Use its listed unit or "
-              "a compatible USD, USD thousands, USD millions, USD billions, USD/share, %, bp, or fraction. "
+              "a compatible USD, USD thousands, USD millions, USD billions, USD/share, percentage points, %, bp, or fraction. "
               "Include the metric's source in source_ids. Do not put numeric claims in the prose.\n"
               + _json({"question": cleaned, "context": selected, "previous_validated_answer": previous,
                        "response_shape": {"case_version": version, "answer": "direct interpretation",
@@ -115,7 +83,7 @@ def prepare_answer(evidence, question, name, values, sources, *, previous=None, 
 
 
 def validate_interpretation(raw, record):
-    reply = response_object(raw)
+    reply = response_object(normalize_json(raw)[0])
     required = {"case_version", "answer", "source_ids"}
     if (not required.issubset(reply) or set(reply) - required - {"claims"} or
             reply["case_version"] != record.case_version):
@@ -151,23 +119,44 @@ def validate_interpretation(raw, record):
             "adjustment": None, "verified_claims": verified}
 
 
-def complete_answer(record, *, raw=None, model=None, selected_model=None):
+def complete_answer(record, *, raw=None, model=None, selected_model=None, recover=False, fallback_model=None):
     route = "manual" if raw is not None else "purdue_api"
+    attempts = []
+    trace = dict(record.tool_trace)
+    prompt = record.prompt
+    if recover:
+        trace["provider_attempts"] = attempts
+
+    def send(text):
+        if recover:
+            return provider_completion(call_purdue, text, selected_model=selected_model,
+                                       fallback_model=fallback_model, attempts=attempts)
+        options = {"selected_model": selected_model} if selected_model else {}
+        return call_purdue(text, **options)
+
     if raw is None:
         try:
-            options = {"selected_model": selected_model} if selected_model else {}
-            raw, model = call_purdue(record.prompt, **options)
+            raw, model = send(prompt)
         except ProviderError as error:
-            return replace(record, guard_result=f"AI interpretation unavailable. {error}")
-    try:
-        research_question(model)
-        if contains_local_secret(raw):
-            raise ValueError
-    except ValueError:
-        return replace(record, guard_result="AI interpretation was withheld because it may contain private information.")
-    try:
-        finding = validate_interpretation(raw, record)
-        status = "AI verification passed. Independent financial review is still required."
-    except ValueError as error:
-        finding, status = None, str(error)
-    return replace(record, route=route, model=model, raw_response=raw, finding=finding, guard_result=status)
+            return replace(record, guard_result=f"AI interpretation unavailable. {error}", tool_trace=trace)
+    for attempt in range(2):
+        if contains_local_secret(raw) or not isinstance(model, str) or contains_local_secret(model):
+            return replace(record, guard_result="AI interpretation was withheld because it may contain private information.")
+        try:
+            finding = validate_interpretation(raw, record)
+            status = "AI verification passed. Independent financial review is still required."
+            break
+        except ValueError as error:
+            finding, status = None, str(error)
+        if attempt or route != "purdue_api" or not recover or not recoverable_format(status):
+            break
+        # Keep the original before requesting a single formatting correction.
+        trace.update(initial_prompt=prompt, initial_response=raw, initial_model=model)
+        corrected_prompt = correction_prompt(prompt)
+        try:
+            raw, model = send(corrected_prompt)
+        except ProviderError:
+            break
+        prompt = corrected_prompt
+    return replace(record, route=route, model=model, prompt=prompt, raw_response=raw, finding=finding,
+                   guard_result=status, normalization=normalize_json(raw)[1], tool_trace=trace)

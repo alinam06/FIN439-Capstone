@@ -5,16 +5,16 @@ from datetime import UTC, datetime
 from html import escape
 import json
 import os
-import re
 
 import streamlit as st
 
 from src.integration import ValuationInputs
+from copilot.routing import infer_action, route_question
 from src.presentation import conversation_message, figures, insight
 from src.financial_answers import (FOLLOW_UP, TITLES, complete_answer, financial_results, prepare_answer, workflow)
 
 from src.ai_review import (
-    ACTIONS, ProviderError, apply_approved_scenario, available_models, build_prompt,
+    ACTIONS, ProviderError, ReviewRecord, _timestamp, apply_approved_scenario, available_models, build_prompt,
     configured_model, correct_citation_placement, import_blocked_turn, import_manual_response, prepare_evidence_packet, preview_scenario, record_disposition,
     request_challenge, research_question, system_review_ready,
 )
@@ -45,19 +45,26 @@ SUGGESTIONS = (
     ("Earnings quality", "What do reported operating income and cash flow say about earnings quality?"),
     ("Investment barriers", "Which investment requirements are not met, and what evidence is missing?"),
     ("Challenge the valuation", "Challenge the Netflix valuation. Give a credible case for both higher and lower value from the approved evidence."),
-    ("Explore downside", "What if forecast growth slows? Propose a downside scenario to test."),
+    ("Explore downside", "What if severe-case WACC rises by one percentage point?"),
 )
 
 
 def infer_research_action(question, *, scenario_allowed=True):
-    """Route explicit scenario requests and evidence questions without a provider call."""
-    if scenario_allowed and re.search(
-        r"\b(what if|scenario(?:s)?|sensitivity|stress[ -]test|simulate)\b", question, re.I
-    ):
-        return "propose_scenario"
-    if re.search(r"\b(missing|contradiction|contradict(?:s|ory)?|unverified|evidence gap)\b", question, re.I):
-        return "missing_evidence"
-    return "challenge_assumptions"
+    return infer_action(question, scenario_allowed=scenario_allowed)
+
+
+def _prior_text(row):
+    if not row or not row.finding:
+        return None
+    if answer := row.finding.get("answer"):
+        return answer
+    return " ".join(row.finding[key] for key in ("claim", "concern", "decision_implication"))
+
+
+def _notice(evidence, question, route, message, thread):
+    return ReviewRecord(evidence["case_version"], "challenge_assumptions", "calculation_only", "", _timestamp(),
+                        "", "", evidence, None, "Scenario bounds or input require review." if route == "reject" else message,
+                        question=question, conversation=thread, tool_trace={"workflow": route, "notice": message})
 
 
 def research_copilot(evidence, baseline_version, policy, *, market_context=None):
@@ -75,6 +82,9 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
     model_choice = state.get("copilot_model")
     model_options = ({"selected_model": model_choice}
                      if model_choice in state.get("purdue_models", ()) else {})
+    fallback = state.get("copilot_fallback")
+    if fallback in state.get("purdue_models", ()) and fallback != (model_choice or configured_model()):
+        model_options["fallback_model"] = fallback
     market = market_context is not None
     lead, control = st.columns([3, 1])
     with lead:
@@ -99,7 +109,7 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
     for index, row in enumerate(records):
         if row.conversation == thread and bool(
                 row.tool_trace and row.tool_trace.get("workflow") == "market") == market:
-            _render_turn(row, index, records, events, evidence, baseline_version, policy)
+            _render_turn(row, index, records, events, evidence, baseline_version, policy, market_context=market_context)
     if not key_present:
         st.info("Purdue is offline. You can still ask for financial figures or use manual research.")
     chosen = None
@@ -113,57 +123,69 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
             chosen = suggestion
     question = st.chat_input("Ask a question or follow up about Netflix", max_chars=600, key=f"chat-{thread}")
     if incoming := (question or chosen):
+        name = None
         try:
             cleaned = research_question(incoming)
             if cleaned:
-                action = override if override in actions else infer_research_action(cleaned, scenario_allowed=not active)
                 history = _history(records, version, thread)
                 state[f"manual-draft-{version}-{thread}"] = cleaned
                 prior = next((row for row in reversed(records)
                               if row.conversation == thread and row.case_version == version and
-                              bool(row.tool_trace and row.tool_trace.get("workflow") == "market") == market), None)
-                if prior and not (prior.tool_trace and "workflow" in prior.tool_trace):
-                    prior = None
-                follow_up = bool(FOLLOW_UP.search(cleaned))
-                name = (prior.tool_trace["workflow"] if follow_up and prior else
-                        workflow(cleaned, market=market))
-                strict_challenge = re.search(r"\b(?:challenge|contradict|audit|validate)\b", cleaned, re.I)
-                updated_topic = re.search(r"\b(?:historical (?:return|performance|volatility)|drawdown|VT/LQD|updated market)\b",
-                                          cleaned, re.I)
-                direct = market or (override == "auto" and action != "propose_scenario" and not strict_challenge
-                                    and (name or follow_up))
-                if updated_topic and not market and override == "auto":
-                    st.info("Open Market Research and choose Ask about these historical results. "
-                            "Updated market data stays separate from the January decision.")
-                elif direct:
-                    if not name:
-                        st.info("Ask a financial question in this case before requesting a simpler explanation.")
-                    else:
-                        values, sources = market_context if market else financial_results(name, evidence)
-                        previous = (prior.finding["answer"] if follow_up and prior and prior.finding and
-                                    prior.route in {"purdue_api", "manual"} and prior.tool_trace["results"] == values and prior.tool_trace["sources"] == sources
-                                    else None)
-                        row = prepare_answer(evidence, cleaned, name, values, sources, previous=previous,
-                                             conversation=thread)
-                        can_request = key_present and (not market or permit_market)
-                        if can_request:
-                            with st.spinner("Interpreting the financial results"):
-                                row = complete_answer(row, **model_options)
-                        elif market and not permit_market:
-                            row = replace(row, guard_result="Market results are local. Purdue has not received them.")
-                        records.append(row)
+                              not (row.tool_trace and row.tool_trace.get("notice")) and
+                              bool(row.tool_trace and row.tool_trace.get("workflow") == "market") == market
+                              and (not market or row.tool_trace.get("sources") == market_context[1])), None)
+                route = route_question(cleaned, evidence, market=market, prior=prior, override=override,
+                                       scenario_allowed=not active)
+                name = route.workflow
+                if name in {"decline", "reject"}:
+                    records.append(_notice(evidence, cleaned, name, route.notice, thread))
+                    st.rerun()
+                if name not in ACTIONS:
+                    try:
+                        values, sources = financial_results(name, evidence, topics=route.topics,
+                                                           parameters=route.arguments, market_context=market_context)
+                    except (ValueError, ArithmeticError) as error:
+                        detail = ("The purchase and its fees exceed available funding."
+                                  if "cannot fund" in str(error) else
+                                  "Check the proposed values. Long-run growth must be below the discount rate, "
+                                  "and the scenario must remain within the model’s financial limits.")
+                        records.append(_notice(evidence, cleaned, "reject", detail, thread))
                         st.rerun()
+                    prior_trace = prior.tool_trace or {} if prior else {}
+                    previous = (_prior_text(prior) if route.follow_up and prior and prior.route in {"purdue_api", "manual"}
+                                and prior_trace.get("results") == values and prior_trace.get("sources") == sources else None)
+                    row = prepare_answer(evidence, cleaned, name, values, sources, previous=previous,
+                                         conversation=thread, topics=route.topics, parameters=route.arguments)
+                    if key_present and (not market or permit_market):
+                        with st.spinner("Interpreting the financial results"):
+                            row = complete_answer(row, recover=True, **model_options)
+                    elif market and not permit_market:
+                        row = replace(row, guard_result="Market results are local. Purdue has not received them.")
+                    records.append(row)
+                    st.rerun()
                 elif key_present:
                     with st.spinner("Asking Purdue GenAI Studio"):
-                        records.append(request_challenge(evidence, action, question=cleaned, history=history,
-                                                         conversation=thread, **model_options))
+                        previous = _prior_text(prior) if route.follow_up else None
+                        records.append(request_challenge(evidence, name, question=cleaned, history=history,
+                                                         conversation=thread, previous=previous, recover=True,
+                                                         expected_driver=route.arguments.get("driver"), **model_options))
                     state.purdue_completion_received = True
                     st.rerun()
                 else:
                     st.caption("Your question is ready under Advanced and audit → Manual research.")
-        except (ProviderError, ValueError) as error:
-            st.error(str(error))
-            st.caption("Previous answers are still available. You can try again or use manual research.")
+        except ProviderError as error:
+            timed_out = "timed out" in str(error).lower()
+            st.error("Purdue timed out. Previous answers and calculations are still available." if timed_out else
+                     "Purdue could not complete the research request. Previous answers and calculations are still available.")
+            if name == "missing_evidence":
+                st.write("Current open requirements from the financial case")
+                for item in evidence["evidence"]["GAPS"]["items"]:
+                    st.write(item)
+            else:
+                st.caption("Use the financial pages for current results, or try manual research in Advanced and audit.")
+            state.last_copilot_provider_error = str(error)
+        except ValueError:
+            st.error("This question could not be processed. Remove sensitive details and ask about the active financial case.")
 
     _advanced(evidence, records, thread, actions, approach_key, active, key_present, market=market)
     return system_review_ready(records, version, parent)
@@ -194,6 +216,8 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
             st.caption(f"Last completion: {live[-1].model} · {live[-1].recorded_at_utc}" if live else
                        "No Purdue completion received in this session.")
             st.caption("Purdue allows twenty requests per minute per account.")
+            if last_error := state.get("last_copilot_provider_error"):
+                st.caption(f"Last technical error: {last_error}")
             if st.button("Check Purdue connection and list model IDs", disabled=not key_present):
                 try:
                     ids = available_models()
@@ -202,8 +226,9 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
                 else:
                     state.purdue_models = ids
                     state.purdue_model_list_at = datetime.now(UTC).isoformat(timespec="seconds")
-                    if state.get("copilot_model") not in ids:
-                        state.pop("copilot_model", None)
+                    for key in ("copilot_model", "copilot_fallback"):
+                        if state.get(key) not in ids:
+                            state.pop(key, None)
                     if ids:
                         st.success("Authenticated model list received.")
                     else:
@@ -212,6 +237,8 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
                 st.selectbox("Purdue model", (None, *ids), key="copilot_model", width=340,
                              format_func=lambda value: value or
                              (f"Configured default · {model}" if model in ids else "Use configured default"))
+                st.selectbox("Optional fallback model", (None, *ids), key="copilot_fallback", width=340,
+                             format_func=lambda value: value or "No fallback")
                 if model not in ids and state.get("copilot_model") is None:
                     st.caption("The configured default was absent from the last model list. Choose a listed model to use this session.")
             else:
@@ -294,13 +321,18 @@ def _message(paragraph):
     st.html(f'<p style="white-space:pre-wrap;overflow-wrap:anywhere">{escape(paragraph)}</p>')
 
 
-def _render_turn(row, index, records, events, evidence, baseline_version, policy):
+def _render_turn(row, index, records, events, evidence, baseline_version, policy, *, market_context=None):
     with conversation_message("user"):
         _message(row.question or LABELS[row.action])
     with conversation_message("assistant"):
+        if row.tool_trace and row.tool_trace.get("notice"):
+            st.info(row.tool_trace["notice"])
+            return
         if row.route == "purdue_api":
             st.caption(f"Purdue GenAI Studio · {row.model}")
         direct = bool(row.tool_trace and "workflow" in row.tool_trace)
+        if market_context and direct and row.tool_trace.get("sources") != market_context[1]:
+            st.caption("This answer uses a previous historical research window.")
         if direct:
             _direct_result(row, index, records, evidence)
         else:
@@ -402,7 +434,7 @@ def _numeric_verification(row, direct):
 KEY_FIGURES = {
     "decision": ("Historical close (USD/share)", "Base value (USD/share)", "Valuation upside (%)", "Approved investment (USD)"),
     "valuation": ("Historical close (USD/share)", "Base value (USD/share)", "Valuation upside (%)",
-                  "Price that would meet the valuation hurdle (USD/share)"),
+                  "Highest qualifying whole-cent price (USD/share)"),
     "portfolio": ("Reference stress loss (USD)", "Proposed stress loss (USD)",
                   "Additional loss under stress (USD)", "Allowed additional stress loss (USD)"),
     "company": ("Reported revenue (USD millions)", "Reported operating margin (%)",
@@ -418,15 +450,39 @@ def result_text(label, value):
     if isinstance(value, (int, float)):
         if label.endswith(" (%)"):
             return f"{value:,.2f}%"
+        if label.endswith(" (percentage points)"):
+            return f"{value:+,.4f} pp"
         if label.endswith(" (USD millions)"):
             return f"${value:,.2f}M"
         if label.endswith(" (USD/share)"):
-            return f"${value:,.2f} per share"
+            precision = 4 if label == "Price that would meet the valuation hurdle (USD/share)" else 2
+            return f"${value:,.{precision}f} per share"
         return f"${value:,.2f}"
     return value
 
 
 def answer_summary(workflow, values):
+    if workflow == "multi":
+        parts = []
+        for domain, metric in (("company", "Reported operating margin (%)"), ("valuation", "Base value (USD/share)"),
+                               ("portfolio", "Proposed stress loss (USD)")):
+            if metric in values:
+                part = answer_summary(domain, values)
+                if part:
+                    parts.append(part)
+        return " ".join(parts) or "Review the calculated results for each financial topic."
+    if workflow == "reverse_valuation":
+        return (f"{values['Reverse valuation status']}. At the current quote, the hurdle requires "
+                f"${values['Required intrinsic value (USD/share)']:,.2f} per share.")
+    if workflow == "base_preview":
+        return (f"Base value changes from ${values['Current base value (USD/share)']:,.2f} to "
+                f"${values['Preview base value (USD/share)']:,.2f} per share. The active case is unchanged.")
+    if workflow == "preview_stress":
+        return (f"Severe-case value changes from ${values['Current structural value (USD/share)']:,.2f} to "
+                f"${values['Preview structural value (USD/share)']:,.2f} per share. The active case is unchanged.")
+    if workflow == "decision" and "Maximum risk-compatible purchase (USD)" in values:
+        return (f"Under the modeled portfolio limits, the maximum purchase is "
+                f"${values['Maximum risk-compatible purchase (USD)']:,.2f}. This sizing estimate carries no trade approval.")
     if workflow == "company":
         return (f"Netflix reported a {values['Reported operating margin (%)']:.2f}% operating margin. "
                 f"Operating cash flow was {values['Operating cash flow margin (%)']:.2f}% of revenue.")
@@ -472,10 +528,15 @@ def _direct_result(row, index, records, evidence):
         st.caption("AI interpretation · Awaiting independent verification" if row.disposition == "pending"
                    else "AI interpretation · Analyst review recorded")
     else:
-        st.caption(row.guard_result if row.route == "calculation_only" else
-                   "The AI interpretation did not pass verification. The calculated figures remain available.")
+        if row.route == "calculation_only":
+            st.caption("Market results are local. Purdue has not received them." if workflow_name == "market" and
+                       row.guard_result.startswith("Market results are local") else
+                       "AI interpretation is unavailable. The financial figures below come from the calculation.")
+        else:
+            st.caption("The AI interpretation could not be verified. The financial figures below remain available.")
     if not same_results:
-        keys = KEY_FIGURES.get(workflow_name, tuple(values)[:4])
+        keys = (tuple(values)[:4] if "Maximum risk-compatible purchase (USD)" in values else
+                KEY_FIGURES.get(workflow_name, tuple(values)[:4]))
         figures([(key.split(" (")[0], result_text(key, values[key])) for key in keys if key in values])
     else:
         st.caption("Uses the same figures and sources as the preceding answer.")
@@ -496,7 +557,7 @@ def _direct_result(row, index, records, evidence):
                     st.caption(source[field])
     if not row.finding and row.case_version == evidence["case_version"] and trace["workflow"] != "market":
         with st.expander("Use manual interpretation"):
-            st.code(row.prompt, language="text", wrap_lines=True)
+            st.caption("Copy the exact prompt from Validation and original response.")
             with st.form(f"manual-interpretation-{index}"):
                 model = st.text_input("Actual provider and model")
                 raw = st.text_area("Genuine response to this exact prompt")
