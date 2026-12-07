@@ -1,6 +1,6 @@
 """Streamlit controls for the case-bound research workflow."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from html import escape
 import json
@@ -10,6 +10,7 @@ import re
 import streamlit as st
 
 from src.integration import ValuationInputs
+from src.financial_answers import (FOLLOW_UP, TITLES, complete_answer, financial_results, prepare_answer, workflow)
 
 from src.ai_review import (
     ACTIONS, ProviderError, apply_approved_scenario, available_models, build_prompt,
@@ -25,6 +26,8 @@ LABELS = {
 
 
 SOURCE_TITLES = {
+    "ALPHA": "Alpha Vantage monthly adjusted prices",
+    "SEC-TRENDS": "Netflix annual report: comparative financial statements",
     "SEC-FY": "Netflix FY2025 annual report",
     "NETFLIX-CONTENT": "Netflix annual report: content commitments",
     "NETFLIX-BRAZIL": "Netflix annual report: non-income taxes",
@@ -40,6 +43,7 @@ SOURCE_TITLES = {
 SUGGESTIONS = (
     ("Earnings quality", "What do reported operating income and cash flow say about earnings quality?"),
     ("Investment barriers", "Which investment requirements are not met, and what evidence is missing?"),
+    ("Challenge the valuation", "Challenge a material assumption in the Netflix valuation using the filing."),
     ("Explore downside", "What if forecast growth slows? Propose a downside scenario to test."),
 )
 
@@ -55,7 +59,7 @@ def infer_research_action(question, *, scenario_allowed=True):
     return "challenge_assumptions"
 
 
-def research_copilot(evidence, baseline_version, policy):
+def research_copilot(evidence, baseline_version, policy, *, market_context=None):
     state = st.session_state
     records = state.setdefault("research_records", [])
     events = state.setdefault("research_events", [])
@@ -67,28 +71,40 @@ def research_copilot(evidence, baseline_version, policy):
     approach_key = f"approach-{version}-{thread}"
     override = state.get(approach_key, "auto")
     key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
+    market = market_context is not None
     lead, control = st.columns([3, 1])
     with lead:
         scope = "January case with approved stress scenario" if active else "January 23, 2026 historical case"
-        st.caption(f"Netflix · {scope}")
-        st.write("Ask about Netflix, its valuation, or whether the proposed investment meets your requirements.")
+        st.caption(f"Netflix · {'Updated market research' if market else scope}")
+        st.write("Compare realized return, volatility and drawdown for the selected window." if market else
+                 "Ask about reported performance, valuation or the proposed investment.")
+        if market:
+            st.caption(market_context[1]["ALPHA"]["period"])
     with control:
         if st.button("New chat", width="stretch"):
             latest = max([thread, state.get("latest_research_thread", 1), *(row.conversation for row in records)])
             state.latest_research_thread = state.research_thread = latest + 1
             st.rerun()
 
+    if market and st.button("Return to January decision research"):
+        state.pop("market_research_selection", None)
+        st.rerun()
+    permit_market = market and st.checkbox(
+        "I have permission to send these calculated market summaries to Purdue",
+        help="Only aggregate results and source metadata are sent. Raw price snapshots stay on this computer.")
     for index, row in enumerate(records):
-        if row.conversation == thread:
+        if row.conversation == thread and bool(
+                row.tool_trace and row.tool_trace.get("workflow") == "market") == market:
             _render_turn(row, index, records, events, evidence, baseline_version, policy)
     if not key_present:
-        st.info("Purdue is offline. You can still inspect financial sources or prepare a question for manual research.")
+        st.info("Purdue is offline. You can still ask for financial figures or use manual research.")
     chosen = None
-    if state.get("research_topic"):
+    if state.get("research_topic") and not market:
         if st.button("Investigate from the committee briefing", type="secondary"):
             chosen = state.pop("research_topic")
-    shortcuts = st.columns(3)
-    for column, (label, suggestion) in zip(shortcuts, SUGGESTIONS, strict=True):
+    suggestions = (("Compare returns and risk", "How did adding Netflix change historical return and risk?"),) if market else SUGGESTIONS
+    shortcuts = st.columns(len(suggestions))
+    for column, (label, suggestion) in zip(shortcuts, suggestions):
         if column.button(label, width="stretch"):
             chosen = suggestion
     question = st.chat_input("Ask a question or follow up about Netflix", max_chars=600, key=f"chat-{thread}")
@@ -99,7 +115,41 @@ def research_copilot(evidence, baseline_version, policy):
                 action = override if override in actions else infer_research_action(cleaned, scenario_allowed=not active)
                 history = _history(records, version, thread)
                 state[f"manual-draft-{version}-{thread}"] = cleaned
-                if key_present:
+                prior = next((row for row in reversed(records)
+                              if row.conversation == thread and row.case_version == version and
+                              bool(row.tool_trace and row.tool_trace.get("workflow") == "market") == market), None)
+                if prior and not (prior.tool_trace and "workflow" in prior.tool_trace):
+                    prior = None
+                follow_up = bool(FOLLOW_UP.search(cleaned))
+                name = (prior.tool_trace["workflow"] if follow_up and prior else
+                        workflow(cleaned, market=market))
+                strict_challenge = re.search(r"\b(?:challenge|contradict|audit|validate)\b", cleaned, re.I)
+                updated_topic = re.search(r"\b(?:historical (?:return|performance|volatility)|drawdown|VT/LQD|updated market)\b",
+                                          cleaned, re.I)
+                direct = market or (override == "auto" and action != "propose_scenario" and not strict_challenge
+                                    and (name or follow_up))
+                if updated_topic and not market and override == "auto":
+                    st.info("Open Market Research and choose Ask about these historical results. "
+                            "Updated market data stays separate from the January decision.")
+                elif direct:
+                    if not name:
+                        st.info("Ask a financial question in this case before requesting a simpler explanation.")
+                    else:
+                        values, sources = market_context if market else financial_results(name, evidence)
+                        previous = (prior.finding["answer"] if follow_up and prior and prior.finding and
+                                    prior.route in {"purdue_api", "manual"} and prior.tool_trace["results"] == values and prior.tool_trace["sources"] == sources
+                                    else None)
+                        row = prepare_answer(evidence, cleaned, name, values, sources, previous=previous,
+                                             conversation=thread)
+                        can_request = key_present and (not market or permit_market)
+                        if can_request:
+                            with st.spinner("Interpreting the financial results"):
+                                row = complete_answer(row)
+                        elif market and not permit_market:
+                            row = replace(row, guard_result="Market results are local. Purdue has not received them.")
+                        records.append(row)
+                        st.rerun()
+                elif key_present:
                     with st.spinner("Asking Purdue GenAI Studio"):
                         records.append(request_challenge(evidence, action, question=cleaned, history=history, conversation=thread))
                     state.purdue_completion_received = True
@@ -110,16 +160,17 @@ def research_copilot(evidence, baseline_version, policy):
             st.error(str(error))
             st.caption("Previous answers are still available. You can try again or use manual research.")
 
-    _advanced(evidence, records, thread, actions, approach_key, active, key_present)
+    _advanced(evidence, records, thread, actions, approach_key, active, key_present, market=market)
     return system_review_ready(records, version, parent)
 
 
 def _history(records, version, thread):
     return tuple(row.question for row in records if row.case_version == version and row.conversation == thread
-                 and row.finding is not None and row.question)[-3:]
+                 and row.finding is not None and row.question
+                 and not (row.tool_trace and row.tool_trace.get("workflow") == "market"))[-3:]
 
 
-def _advanced(evidence, records, thread, actions, approach_key, active, key_present):
+def _advanced(evidence, records, thread, actions, approach_key, active, key_present, *, market=False):
     state = st.session_state
     version = evidence["case_version"]
     with st.expander("Advanced and audit"):
@@ -153,6 +204,9 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
                 except ProviderError as error:
                     st.error(str(error))
         with manual:
+            if market:
+                st.caption("The market comparison stays local unless you authorize sharing its summary. "
+                           "Manual research below uses only the January decision evidence.")
             override = st.selectbox("Research approach (optional)", ("auto", *actions),
                                     format_func=lambda value: "Choose automatically" if value == "auto" else LABELS[value],
                                     key=approach_key)
@@ -208,7 +262,7 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
 
 def _technical_record(row):
     st.caption(f"{row.route} · {row.model} · {row.recorded_at_utc}")
-    st.text(f"AI response validation: {row.guard_result}")
+    st.text(f"AI verification result: {row.guard_result}")
     for correction in getattr(row, "normalization", ()):
         st.text(correction)
     st.caption("Original response")
@@ -231,51 +285,55 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
     with st.chat_message("user"):
         _message(row.question or LABELS[row.action])
     with st.chat_message("assistant"):
-        if row.tool_trace and (result := row.tool_trace.get("result")):
-            with st.expander("Python calculation", expanded=True):
-                st.caption("Read-only result for this question. The active case is unchanged.")
-                for label, value in result.items():
-                    if isinstance(value, (float, int)):
-                        st.text(f"{label}: {value:,.2f}")
-                    elif isinstance(value, list):
-                        st.text(f"{label}: " + ("; ".join(value) if value else "None"))
-                    else:
-                        st.text(f"{label}: {value}")
-        st.caption("Purdue research" if row.route == "purdue_api" else
-                   "Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
-        if row.finding:
-            st.markdown("**Answer**")
-            _message(row.finding["claim"])
-            _message(row.finding["concern"])
-            for key, title in (("decision_implication", "Why it matters"), ("limitations", "What we still don't know"),
-                               ("verification_step", "Suggested next step")):
-                st.markdown(f"**{title}**")
-                _message(row.finding[key])
-            for metric in row.finding.get("fact_refs", []):
-                value, unit, _, label = row.evidence["evidence"]["CASE-METRICS"]["metrics"][metric]
-                formatted = f"${value:,.2f}" if unit in ("USD", "USD/share", "USD millions") else f"{value:,.2f}%"
-                suffix = {"USD/share": " per share", "USD millions": " million"}.get(unit, "")
-                st.text(f"{label}: {formatted}{suffix}")
-            st.caption("Passed automated checks. Financial conclusions still need independent analyst review.")
-            with st.expander("Supporting sources"):
-                for key in row.finding["evidence_ids"]:
-                    item = row.evidence["evidence"][key]
-                    title = SOURCE_TITLES.get(key, key)
-                    if item.get("source"):
-                        st.link_button(title, item["source"])
-                    else:
-                        st.write(title)
-                    for label in ("period", "observation", "locator"):
-                        if label in item:
-                            st.caption(item[label])
+        direct = bool(row.tool_trace and "workflow" in row.tool_trace)
+        if direct:
+            _direct_result(row, index, records, evidence)
         else:
-            st.warning("This answer could not be validated. Review and scenario approval are unavailable for this answer.")
+            if row.tool_trace and (result := row.tool_trace.get("result")):
+                with st.expander("Python calculation", expanded=True):
+                    st.caption("Read-only result for this question. The active case is unchanged.")
+                    for label, value in result.items():
+                        if isinstance(value, (float, int)):
+                            st.text(f"{label}: {value:,.2f}")
+                        elif isinstance(value, list):
+                            st.text(f"{label}: " + ("; ".join(value) if value else "None"))
+                        else:
+                            st.text(f"{label}: {value}")
+            st.caption("Purdue research" if row.route == "purdue_api" else
+                       "Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
+            if row.finding:
+                st.markdown("**Answer**")
+                _message(row.finding["claim"])
+                _message(row.finding["concern"])
+                for key, title in (("decision_implication", "Why it matters"), ("limitations", "What we still don't know"),
+                                   ("verification_step", "Suggested next step")):
+                    st.markdown(f"**{title}**")
+                    _message(row.finding[key])
+                for metric in row.finding.get("fact_refs", []):
+                    value, unit, _, label = row.evidence["evidence"]["CASE-METRICS"]["metrics"][metric]
+                    formatted = f"${value:,.2f}" if unit in ("USD", "USD/share", "USD millions") else f"{value:,.2f}%"
+                    suffix = {"USD/share": " per share", "USD millions": " million"}.get(unit, "")
+                    st.text(f"{label}: {formatted}{suffix}")
+                st.caption("Passed automated checks. Financial conclusions still need independent analyst review.")
+                with st.expander("Supporting sources"):
+                    for key in row.finding["evidence_ids"]:
+                        item = row.evidence["evidence"][key]
+                        title = SOURCE_TITLES.get(key, key)
+                        if item.get("source"):
+                            st.link_button(title, item["source"])
+                        else:
+                            st.write(title)
+                        for label in ("period", "observation", "locator"):
+                            if label in item:
+                                st.caption(item[label])
+            else:
+                st.warning("This answer could not be validated. Review and scenario approval are unavailable for this answer.")
         if row.case_version != evidence["case_version"]:
             st.warning("This answer is from a prior case. Review and scenario approval are unavailable here.")
         elif row.route == "imported_archive" and row.finding:
             st.info("Archived for evidence. It does not count as a live review or allow a scenario change.")
-        elif row.finding:
-            with st.expander("Review AI findings"):
+        elif row.finding and not (direct and row.tool_trace["workflow"] == "market"):
+            with st.expander("Analyst review"):
                 _record_review(row, index, records, events, evidence, baseline_version, policy)
         elif "is a metric ID" in row.guard_result:
             if st.button("Correct source references", key=f"correct-citations-{index}"):
@@ -291,6 +349,63 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
                     st.rerun()
         with st.expander("Validation and original response", expanded=False):
             _technical_record(row)
+
+
+def _direct_result(row, index, records, evidence):
+    trace = row.tool_trace
+    st.markdown(f"**{TITLES[trace['workflow']]}**")
+    rows = []
+    for label, value in trace["results"].items():
+        if isinstance(value, list):
+            value = " · ".join(value) or "None"
+        elif type(value) is bool:
+            value = "Yes" if value else "No"
+        elif isinstance(value, (int, float)):
+            if label.endswith(" (%)"):
+                value = f"{value:,.2f}%"
+            elif label.endswith(" (USD millions)"):
+                value = f"${value:,.2f}M"
+            elif label.endswith(" (USD/share)"):
+                value = f"${value:,.2f} per share"
+            else:
+                value = f"${value:,.2f}"
+        rows.append({"Measure": label.split(" (")[0], "Result": value})
+    st.dataframe(rows[:9], hide_index=True, width="stretch", height="content")
+    if row.finding:
+        st.caption("AI interpretation · Awaiting independent verification" if row.disposition == "pending"
+                   else "AI interpretation · Analyst review recorded")
+        _message(row.finding["answer"])
+    else:
+        st.caption(row.guard_result if row.route == "calculation_only" else
+                   "The AI interpretation did not pass verification. The calculated figures remain available.")
+    if len(rows) > 9:
+        with st.expander("More figures and assumptions"):
+            st.dataframe(rows[9:], hide_index=True, width="stretch")
+    with st.expander("Supporting sources"):
+        for key, source in trace["sources"].items():
+            label = SOURCE_TITLES.get(key, key)
+            if row.finding and key in row.finding["evidence_ids"]:
+                label += " · cited by AI"
+            if source.get("source"):
+                st.link_button(label, source["source"])
+            else:
+                st.write(label)
+            for field in ("period", "locator", "convention", "stress_convention"):
+                if source.get(field):
+                    st.caption(source[field])
+    if not row.finding and row.case_version == evidence["case_version"] and trace["workflow"] != "market":
+        with st.expander("Use manual interpretation"):
+            st.code(row.prompt, language="text", wrap_lines=True)
+            with st.form(f"manual-interpretation-{index}"):
+                model = st.text_input("Actual provider and model")
+                raw = st.text_area("Genuine response to this exact prompt")
+                confirmed = st.checkbox("I used this exact prompt and pasted genuine AI output.")
+                if st.form_submit_button("Verify manual interpretation"):
+                    if confirmed and model.strip() and raw.strip():
+                        records.append(complete_answer(row, raw=raw, model=model.strip()))
+                        st.rerun()
+                    else:
+                        st.error("Enter the genuine response and provider, then confirm how you obtained it.")
 
 
 def _record_review(row, index, records, events, evidence, baseline_version, policy):

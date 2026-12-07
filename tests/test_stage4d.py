@@ -31,5 +31,7 @@ class SimplifiedResearchTests(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertIn("earnings quality", next(field.value for field in app.text_input
                       if field.label == "Question for manual research"))
-        self.assertEqual(app.session_state["research_records"], [])
+        record = app.session_state["research_records"][0]
+        self.assertEqual(record.route, "calculation_only")
+        self.assertAlmostEqual(record.tool_trace["results"]["Reported operating margin (%)"], 29.4947, places=4)
         request.assert_not_called()

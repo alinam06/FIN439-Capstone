@@ -99,3 +99,11 @@ Reviewed the student's four reported live Purdue outcomes. Decision and portfoli
 The code audit found optional tool execution and quantitative references for ordinary questions, a common research-report schema, and follow-up context containing prior questions without their validated answers. These are verified code findings. The available private export documented a different turn, so the exact routes and validation outcome for the four reported turns remain unverified. All 57 automated tests passed during the audit at `b6623f4`.
 
 Proposed Python-first financial results, inline source-linked figures, shorter evidence-bound Purdue interpretations, and case-safe follow-ups. This remains an architecture proposal pending student approval. This checkpoint records the review only. Local data and research records were retained. The official Locked Changed-Input exercise and independent analyst validation remain pending.
+
+### 2026-12-07 — Calculation-first research and decision workspace
+
+Read the Brightspace 400-point rubric, original assignment summary and course handouts before implementing. Preserved `afcd8ab` on the local pre-edit checkpoint branch. Grouped metrics, reduced heading and navigation density, led with the decision and risk before secondary controls, and made reported performance the first company tab.
+
+Python now calculates the valuation, decision, profitability and stress figures before ordinary Copilot answers. The guarded interpretation is optional for viewing the figures. Follow-ups in the same case can reuse the previous result and validated answer. Updated market research stays out of January prompts and sending its aggregates to Purdue requires explicit permission. The stricter assumption challenge and scenario approval path remain available. Added filing-based cash-flow, capex and cash/debt comparatives without changing model inputs.
+
+All 60 tests passed. All seven pages rendered in AppTest with and without caches. The CLI reconciled the January baseline. One authenticated Purdue request attempt failed to connect, and sandbox and Chrome permissions blocked visual testing. The test method and local steps are in [December 7 validation](december-7-validation.md). No locked experiment or independent student review was executed.

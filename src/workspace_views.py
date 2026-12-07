@@ -12,7 +12,7 @@ from src.formatting import short_usd
 from src.historical_analytics import align_returns, annual_risk, drawdown, performance, portfolio_path
 from src.integration import case_assumptions, evaluate_overlay
 from src.provider_state import load_provider_snapshots, monthly_coverage_status, status_rows
-from src.reported_facts import FILING, reported_facts, reported_trend
+from src.reported_facts import FILING, reported_facts, reported_trend, statement_history
 from src.workspace import calculate_case
 
 
@@ -21,10 +21,10 @@ def usd(value, decimals=0):
 
 
 def metrics(items):
-    for column, (label, value, *detail) in zip(st.columns(len(items), gap="small"), items, strict=True):
-        with column:
-            with st.container(border=True, key=f"terminal-metrics-{label}"):
-                st.metric(label, value, help=detail[0] if detail else None)
+    group = items[0][0]
+    with st.container(key=f"terminal-metrics-{group}", border=True, gap="small"):
+        for column, (label, value, *detail) in zip(st.columns(len(items), gap="small"), items, strict=True):
+            column.metric(label, value, help=detail[0] if detail else None)
 
 
 def table(rows, **formats):
@@ -81,31 +81,27 @@ def overview(case, baseline, adjustment):
             if binding(case):
                 st.badge("Investment requirements not met", color="red")
             st.subheader(action(case))
-            st.write(f"Eligible investment weight {result.modeled_eligible_weight:.2%} · Cleared weight {result.cleared_weight:.2%}")
+            st.write(f"Eligible investment weight {result.modeled_eligible_weight:.2%} · Approved weight {result.cleared_weight:.2%}")
     with review:
         with st.container(border=True, key="terminal-card-review", gap="small"):
-            st.caption("PROPOSED SYSTEM USE")
+            st.caption("SYSTEM READINESS")
             if not ready:
                 st.badge("Awaiting analyst review", color="orange")
             st.subheader("Defer pending verification" if not ready else "Pending committee judgment")
-            st.write("System approval is blocked pending current AI review." if not ready else
+            st.write("Independent review of a current AI challenge is required before committee approval." if not ready else
                      "The current AI findings have been reviewed. The committee has yet to decide on system use.")
-    st.caption(f"Netflix, Inc. (NFLX) · January {packet.analysis_at.day}, {packet.analysis_at.year} post-filing analysis · Analyst approval pending · Live authorization $0")
     budget = policy.max_incremental_stress_loss * policy.portfolio_value
     loss = -result.stress[-1].incremental_pnl
     metrics([("Historical close", usd(packet.price, 2)), ("Base value", usd(packet.cases[1].value_per_share, 2)),
-             ("Potential upside", f"{result.headroom:+.2%}", "Base intrinsic value divided by the historical closing price, minus one."), cash_metric("Portfolio value", policy.portfolio_value)])
+             ("Implied upside", f"{result.headroom:+.2%}", "Base intrinsic value divided by the historical closing price, minus one."), cash_metric("Portfolio value", policy.portfolio_value)])
     metrics([cash_metric("Proposed buy", result.buy_dollars),
-             cash_metric("Cleared amount", result.cleared_weight * policy.portfolio_value),
-             cash_metric("Added loss", max(loss, 0)), cash_metric("Loss budget", budget)])
+             cash_metric("Approved investment", result.cleared_weight * policy.portfolio_value),
+             cash_metric("Extra stress loss", max(loss, 0)), cash_metric("Loss budget", budget)])
 
     left, right = st.columns([1.05, 1], gap="medium")
     with left:
         with st.container(border=True, key="terminal-card-valuation"):
-            st.subheader("Investment thesis")
-            st.write(f"The standalone base case implies {abs(result.headroom):.2%} "
-                     f"{'upside' if result.headroom >= 0 else 'downside'} relative to the historical close. "
-                     f"The proposed Netflix investment {'exceeds' if loss > budget else 'stays within'} the limit on additional loss under stress.")
+            st.subheader("Why the position does not qualify" if binding(case) else "Investment requirements")
             failures = []
             if not result.valuation_passes:
                 failures.append(f"Potential valuation upside: {result.headroom:+.2%} actual vs {policy.minimum_headroom:+.2%} required.")
@@ -123,14 +119,15 @@ def overview(case, baseline, adjustment):
                 st.warning("  \n".join(failures))
             else:
                 st.caption("Investment tests pass. The mandate and ability to carry out the trade still need review.")
-            st.altair_chart(charts.loss_budget_chart(max(loss, 0), budget), width="stretch", theme=None)
-            st.caption(f"Added loss {usd(max(loss, 0), 2)} · Allowed {usd(budget, 2)} · Over budget {usd(max(loss - budget, 0), 2)}")
             trigger = packet.cases[1].value_per_share / (1 + policy.minimum_headroom)
             st.write(f"**Price reconsideration:** {usd(trigger, 2)} or lower at this base value and hurdle. "
                      "Portfolio and implementation checks would still apply.")
     with right:
         with st.container(border=True, key="terminal-card-allocation"):
-            st.subheader("Reference and proposed allocation")
+            st.subheader("Risk and allocation")
+            st.altair_chart(charts.loss_budget_chart(max(loss, 0), budget), width="stretch", theme=None)
+            st.caption(f"Additional potential loss under stress {usd(max(loss, 0), 2)} · "
+                       f"Budget {usd(budget)} · Excess {usd(max(loss - budget, 0), 2)}")
             st.html(charts.allocation_chart(result))
             st.caption("Proposed weights include trade costs.")
 
@@ -165,7 +162,7 @@ def overview(case, baseline, adjustment):
             st.altair_chart(charts.valuation_chart(packet), width="stretch", theme=None)
             st.caption("Dashed line: January regular-session close.")
         table(providers, Source=st.column_config.LinkColumn(display_text="Open source"))
-    with st.expander("What would reopen the decision?", expanded=True):
+    with st.expander("Other conditions for reconsideration"):
         decision_conditions(case, include_valuation=False)
     with st.expander("System-use decision criteria"):
         st.markdown("**Approve** after reproduction, review, and intended-use checks. **Revise** for a repairable material weakness. "
@@ -199,17 +196,13 @@ def company(case, adjustment, apply):
     if snapshot and not reconciled:
         st.warning("Cached SEC figures disagree with the frozen filing inputs. Review the discrepancy before using them.")
     metrics([(label, f"${value / 1000:,.2f}bn") for label, value in facts.items()])
-    st.caption(f"FY2025 Netflix 10-K · {research_data.ACCESSION} · Annual flows and Dec. 31 cash · USD")
-    st.caption(f"SEC Company Facts · Retrieved {snapshot['retrieved_at']}" if reconciled else
-               "Frozen SEC filing figures · Live credentials optional")
-    st.link_button("Open SEC filing", "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/0001065280-26-000034-index.htm")
+    st.caption("Netflix FY2025 annual report · Reported figures in US dollars")
     reconciliation = valuation.base_reconciliation()
     revenue = facts["Revenue"]
     metrics([("Reported EBIT margin", f"{facts['Operating income']/revenue:.2%}"),
              ("Normalized margin", f"{reconciliation['normalized_ebit']/revenue:.2%}"),
              ("Cash flow margin", f"{facts['Operating cash flow']/revenue:.2%}")])
-    valuation_controls(case, apply)
-    tab1, tab2, tab3, reported = st.tabs(["Valuation & bridge", "Forecast statements", "Sensitivity", "Reported trend"])
+    reported, tab1, tab2, tab3 = st.tabs(["Reported performance", "Valuation & bridge", "Forecast statements", "Sensitivity"])
     assumptions = case_assumptions(adjustment, case.inputs.valuation)
     with tab1:
         left, right = st.columns([1, 1])
@@ -266,7 +259,21 @@ def company(case, adjustment, apply):
                    "Margins are calculated as reported operating income divided by reported revenue.")
         if reconciled:
             st.caption(f"FY2025 reconciled to the SEC API snapshot retrieved {snapshot['retrieved_at']}.")
-        st.link_button("Verify the reported trend against the filing", FILING)
+        timeline = statement_history(facts)
+        cash_trend = [{"Year": row["Year"], "Operating cash flow ($bn)": row["Operating cash flow"] / 1000}
+                      for row in timeline]
+        st.altair_chart(charts.reported_line(cash_trend, "Operating cash flow ($bn)", "$.1f", charts.TEAL),
+                        width="stretch", theme=None)
+        with st.expander("Reported financial statements"):
+            table(timeline, **{key: st.column_config.NumberColumn(format="percent") for key in
+                              ("Revenue growth", "Operating margin", "Operating cash flow margin")})
+            st.caption("USD millions unless marked as a ratio. PP&E capex is shown as a positive outflow. "
+                       "Netflix reports content payments within operating cash flow. Operating cash flow less "
+                       "PP&E capex is a historical cash measure, separate from projected free cash flow to the firm. "
+                       "Cash and debt are year-end balances. Debt sums the short- and long-term carrying values. "
+                       "The filing presents comparative balance sheets for FY2024 and FY2025.")
+        st.link_button("Open Netflix FY2025 filing", FILING)
+    valuation_controls(case, apply)
     with st.expander("Historical boundary, normalization and cash treatment"):
         st.write("The January 23 regular-session quote precedes the post-filing analysis boundary. Values are per post-split share, "
                  "using a diluted-share proxy. Standalone cash flows exclude the historical WBD transaction.")
@@ -307,7 +314,6 @@ def portfolio(case, apply):
     result, policy = case.result, case.inputs.policy
     metrics([cash_metric("Portfolio value", policy.portfolio_value), ("Horizon", f"{policy.horizon_years} years"),
              ("Annual net objective", f"{policy.annual_net_objective:.2%}"), ("Proposed direct NFLX", f"{result.proposed_weights[2]:.2%}")])
-    portfolio_controls(case, apply)
     left, right = st.columns(2)
     with left:
         st.subheader("Allocation after trading costs")
@@ -322,7 +328,15 @@ def portfolio(case, apply):
             USD=st.column_config.NumberColumn(format="dollar"))
         st.caption(f"IG floor {policy.min_bond_weight:.0%} · Issuer cap {policy.max_direct_weight:.0%} · "
                    f"Proposed reserve {policy.liquidity_reserve:.0%} · Rebalance annually or on material policy breach.")
-    st.warning(" · ".join(result.evidence_gaps))
+    st.write(f"**Additional potential loss under stress** · "
+             f"{usd(max(0, -result.stress[-1].incremental_pnl), 2)} against a "
+             f"{usd(policy.max_incremental_stress_loss * policy.portfolio_value)} budget.")
+    if binding(case):
+        st.caption("Investment requirements not met · " + " · ".join(binding(case)))
+    portfolio_controls(case, apply)
+    with st.expander("Evidence needed before a trade"):
+        for gap in result.evidence_gaps:
+            st.write(gap)
     benchmark = case.evidence["evidence"]["PORTFOLIO"]
     st.caption(f"Forward classroom 60/40 reference: {benchmark['benchmark_annual_net']:.2%} net return assumption and "
                f"{benchmark['benchmark_annual_volatility']:.2%} volatility assumption. A forward NFLX overlay estimate is unavailable.")
@@ -330,7 +344,7 @@ def portfolio(case, apply):
         try:
             window = research_window(60)
             volatility, _, _ = annual_risk(window.monthly_returns)
-            st.write(f"Later-vintage 60-month realized asset volatility: "
+            st.write(f"Updated 60-month realized asset volatility: "
                      f"NFLX {volatility[0]:.1%} · VT {volatility[1]:.1%} · LQD {volatility[2]:.1%}.")
             st.caption("December 2026 retrieval vintage. Open Market Research for the aligned portfolio comparison.")
         except (ValueError, KeyError):
@@ -358,9 +372,46 @@ def historical_comparison(overlay, reference):
     return f"Relative to the VT/LQD proxy in this window, the proposed Netflix investment {results[0]}, {results[1]}, and {results[2]}."
 
 
+def market_paths(case, window, annual_fee):
+    base = np.array([0., .6, .4])
+    policy = replace(case.inputs.policy, reference_equity_weight=.6)
+    rate = policy.trading_cost_rate
+    reference = portfolio_path(window, base, initial_weights=base, trade_rate=rate, annual_fee=annual_fee)
+    paths = {"60/40 VT/LQD proxy": reference.nav}
+    try:
+        result = evaluate_overlay(case.packet, policy)
+    except ValueError as error:
+        return paths, str(error)
+    equity, bonds, issuer = result.proposed_weights
+    paths["Proposed Netflix investment"] = portfolio_path(
+        window, (issuer, equity, bonds), initial_weights=base, trade_rate=rate, annual_fee=annual_fee).nav
+    return paths, None
+
+
+def market_research_context(case, months, annual_fee):
+    window = research_window(months)
+    paths, error = market_paths(case, window, annual_fee)
+    labels = {"cumulative": "cumulative return", "annualized": "annualized return",
+              "volatility": "annualized volatility", "max_drawdown": "maximum drawdown"}
+    values = {f"{series} · {labels[key]} (%)": float(value * 100) for series, path in paths.items()
+              for key, value in performance(path).items()}
+    if error:
+        values["Netflix comparison"] = "Unavailable under the selected funding policy."
+    return values, {"ALPHA": {
+        "source": "https://www.alphavantage.co/documentation/#monthlyadj",
+        "period": f"{window.dates[0]} to {window.dates[-1]}",
+        "retrieved_utc": window.vintages,
+        "convention": "Realized returns from monthly adjusted closes. Annual rebalancing. VT/LQD proxy uses "
+                      "global equities and investment-grade corporate bonds. No forecasts or January decision inputs.",
+        "recurring_fee_bp": annual_fee * 10000, "trade_fee_one_way_bp": case.inputs.policy.trading_cost_rate * 10000,
+    }}
+
+
 def market(case):
-    st.info("Later-vintage research workspace. Separate from the January decision and its AI evidence.")
-    months = st.segmented_control("Monthly return observations", [36, 60], default=36, format_func=lambda n: f"{n} months")
+    st.caption("Updated market research · Separate from the January decision and its AI evidence.")
+    period, series = st.columns([1, 1])
+    months = period.segmented_control("History window", [36, 60], default=36, format_func=lambda n: f"{n} months")
+    instrument_mode = series.segmented_control("Compare", ["Portfolio paths", "Individual assets"], default="Portfolio paths")
     if months is None:
         return
     try:
@@ -370,41 +421,30 @@ def market(case):
         st.write("From the project Terminal, run `python -m src.research_data NFLX` once, then repeat for VT and LQD if entitled. "
                  "Return to this page after the local snapshots are present. The January decision remains available offline.")
         return
-    base = np.array([0., .6, .4])
-    # Fixed 60/40 research base. The scenario's proposed position, funding and fee stay shared.
-    policy = replace(case.inputs.policy, reference_equity_weight=.6)
-    st.caption(f"{window.dates[0]:%b %d, %Y} – {window.dates[-1]:%b %d, %Y} · "
-               f"{len(window.dates)} aligned prices · {months} monthly returns · "
-               f"Latest retrieval {max(window.vintages.values())[:10]} UTC")
     coverage = monthly_coverage_status(window.dates[-1].isoformat())
     if coverage.startswith("Stale"):
-        st.warning(f"{coverage}. The historical window remains available from cache.")
-    annual_fee = st.number_input("Historical comparison recurring fee (bp/year)", 0., 300., 15., step=5.) / 10000
-    rate = policy.trading_cost_rate
-    ref = portfolio_path(window, base, initial_weights=base, trade_rate=rate, annual_fee=annual_fee)
-    paths = {"60/40 VT/LQD proxy": ref.nav}
-    try:
-        hypothetical = evaluate_overlay(case.packet, policy)
-    except ValueError as error:
+        st.caption(f"{coverage}. The historical window remains available from cache.")
+    with st.expander("Comparison settings"):
+        annual_fee = st.number_input("Historical comparison recurring fee (bp/year)", 0., 300., 15., step=5.) / 10000
+    rate = case.inputs.policy.trading_cost_rate
+    paths, error = market_paths(case, window, annual_fee)
+    if error:
         st.warning(f"The proposed Netflix investment could not be compared for this allocation. {error}")
-    else:
-        equity, bonds, issuer = hypothetical.proposed_weights
-        overlay = portfolio_path(window, (issuer, equity, bonds), initial_weights=base, trade_rate=rate, annual_fee=annual_fee)
-        paths["Proposed Netflix investment"] = overlay.nav
+    st.caption(f"{window.dates[0]:%b %d, %Y} – {window.dates[-1]:%b %d, %Y} · "
+               f"{months} monthly returns · Retrieved {max(window.vintages.values())[:10]} UTC")
     asset_paths = np.vstack((np.ones(3), np.cumprod(1 + window.monthly_returns, axis=0))) * 10_000
     vol, covariance, correlation = annual_risk(window.monthly_returns)
-    instrument_mode = st.segmented_control("Research view", ["Portfolio paths", "Individual assets"], default="Portfolio paths")
     individual = instrument_mode == "Individual assets"
     asset_series = dict(zip(research_data.SYMBOLS, asset_paths.T, strict=True))
     display = asset_series if individual else paths
-    focus = st.selectbox("KPI series", tuple(display))
+    focus = st.selectbox("Summarize", tuple(display), width=300)
     selected_stats = performance(display[focus])
     metrics([(label, f"{selected_stats[key]:.2%}") for key, label in (
         ("cumulative", "Cumulative return"), ("annualized", "Annualized return"),
         ("volatility", "Annualized volatility"), ("max_drawdown", "Maximum drawdown"))])
     if not individual and "Proposed Netflix investment" in paths:
         comparison = performance(paths["Proposed Netflix investment"])
-        reference = performance(ref.nav)
+        reference = performance(paths["60/40 VT/LQD proxy"])
         st.write(historical_comparison(comparison, reference))
     st.caption("Realized differences for the selected window. Portfolio values include the stated fees; individual asset paths are gross.")
     growth, losses, matrices = st.tabs(["Growth & performance", "Drawdowns", "Risk matrices"])
@@ -429,6 +469,11 @@ def market(case):
             st.dataframe(pd.DataFrame(covariance, index=research_data.SYMBOLS, columns=research_data.SYMBOLS).round(6), width="stretch")
             st.caption("Monthly sample correlation · unitless")
             st.dataframe(pd.DataFrame(correlation, index=research_data.SYMBOLS, columns=research_data.SYMBOLS).round(3), width="stretch")
+    def open_market_research():
+        st.session_state.market_research_selection = (months, annual_fee)
+        st.session_state.workspace_page = "AI Research Copilot"
+
+    st.button("Ask about these historical results", on_click=open_market_research)
     with st.expander("Methodology and provider vintages"):
         st.write("VT represents global equity. LQD represents U.S. investment-grade corporate credit. The 60/40 is a proxy for this pair.")
         st.write(f"Asset series use consecutive adjusted closes, with no separate dividend additions. Portfolio paths use annual January "
@@ -441,23 +486,13 @@ def market(case):
 
 
 def risk(case, held, adjustment, apply):
-    if st.button("Hold active case for comparison"):
+    if st.button("Set current case as comparison baseline"):
         st.session_state.held_case = case
         held = case
     metrics([("Held base value", usd(held.packet.cases[1].value_per_share, 2)),
              ("Active base value", usd(case.packet.cases[1].value_per_share, 2)),
-             cash_metric("Held stress P&L", held.result.stress[-1].incremental_pnl),
-             cash_metric("Active stress P&L", case.result.stress[-1].incremental_pnl)])
-    with st.expander("Edit scenario shocks"):
-        with st.form("risk-controls"):
-            policy = case.inputs.policy
-            left, right = st.columns(2)
-            equity = left.number_input("Global equity shock (%)", -100., 100., policy.equity_shock * 100)
-            bond = right.number_input("IG bond shock (%)", -100., 100., policy.bond_shock * 100)
-            if st.form_submit_button("Apply scenario shocks"):
-                apply(replace(case.inputs, policy=replace(policy, equity_shock=equity / 100, bond_shock=bond / 100)))
-    valuation_controls(case, apply)
-    portfolio_controls(case, apply)
+             cash_metric("Baseline extra loss", max(0, -held.result.stress[-1].incremental_pnl)),
+             cash_metric("Current extra loss", max(0, -case.result.stress[-1].incremental_pnl))])
     if adjustment:
         st.write(f"Approved structural sensitivity: {adjustment['driver']} · {adjustment['delta']:+.2f} percentage points.")
     st.altair_chart(charts.stress_chart(held.result, case.result), width="stretch", theme=None)
@@ -469,5 +504,15 @@ def risk(case, held, adjustment, apply):
     st.write(f"**Held action:** {action(held)} · **Active action:** {action(case)}")
     for label, item in (("Held constraints", held), ("Active constraints", case)):
         st.write(f"**{label}** — {' · '.join(binding(item)) or 'No modeled limit breached. Implementation review remains open.'}")
-    with st.expander("Reversal conditions"):
+    with st.expander("Edit scenario shocks"):
+        with st.form("risk-controls"):
+            policy = case.inputs.policy
+            left, right = st.columns(2)
+            equity = left.number_input("Global equity shock (%)", -100., 100., policy.equity_shock * 100)
+            bond = right.number_input("IG bond shock (%)", -100., 100., policy.bond_shock * 100)
+            if st.form_submit_button("Apply scenario shocks"):
+                apply(replace(case.inputs, policy=replace(policy, equity_shock=equity / 100, bond_shock=bond / 100)))
+    valuation_controls(case, apply)
+    portfolio_controls(case, apply)
+    with st.expander("Reconsideration conditions"):
         decision_conditions(case)

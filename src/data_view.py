@@ -44,9 +44,11 @@ def data_validation(case, restore):
     providers, files, evidence = st.tabs(["Sources & refresh", "Case files", "Validation"])
     with providers:
         snapshots, invalid = load_provider_snapshots()
+        st.subheader("Financial sources and AI access")
+        st.caption("The January decision uses its frozen inputs. Updated research uses private local snapshots.")
         provider_status(snapshots)
-        cached_coverage(snapshots, invalid)
-        st.caption("Cached retrieval is independent of the January decision. App startup makes no provider requests.")
+        with st.expander("Coverage and retrieval dates", expanded=True):
+            cached_coverage(snapshots, invalid)
         with st.expander("Refresh a single private dataset"):
             with st.form("refresh-provider", clear_on_submit=True):
                 dataset = st.selectbox("Dataset to refresh", DATASETS, format_func=lambda name:
@@ -81,11 +83,12 @@ def data_validation(case, restore):
             else:
                 restore(candidate.inputs, restored=True)
     with evidence:
-        st.subheader("Model evidence")
+        st.subheader("Reproduce and verify the decision")
         st.write("Frozen January 23, 2026 decision with offline source inputs. Student verified Purdue transport and the three market snapshots. "
                  "A case-specific Purdue response is archived. Independent analyst review, the cold run, and the official Locked Changed-Input experiment remain pending.")
         st.markdown("- outputs/stage4-validation.md · Stage 4 checks and baseline\n"
                     "- outputs/stage3-validation.md · Student provider retrieval and financial audit\n"
-                    "- docs/evidence-graph.md · Decision claims, sources, tests and reversal conditions")
+                    "- docs/evidence-graph.md · Decision claims, sources, tests and reversal conditions\n"
+                    "- docs/december-7-validation.md · Financial answers, UI checks, and remaining live verification")
         st.code("python -m unittest discover -s tests -v\npython -m src.integration\npython -m streamlit run app.py", language="bash")
         st.caption("After installing dependencies, the frozen calculation requires no internet, private snapshots, or keys.")

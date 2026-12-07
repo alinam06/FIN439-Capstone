@@ -76,10 +76,14 @@ class ResearchAppTests(unittest.TestCase):
     def test_question_uses_guarded_purdue_transport_and_archives_thread(self, opener):
         evidence = calculate_case().evidence
         sent = []
-        response = {"model": "gpt-oss:120b", "choices": [{"message": {"content": json.dumps(finding(evidence))}}]}
+        answer = "Reported profitability improved alongside stronger operating cash generation."
+        replies = iter(({"case_version": evidence["case_version"], "answer": answer, "source_ids": ["SEC-FY"]},
+                        {"case_version": evidence["case_version"], "answer": "Operations retained more revenue as profit.",
+                         "source_ids": ["SEC-FY"]}))
 
         def receive(request, timeout):
             sent.append((request.full_url, json.loads(request.data)))
+            response = {"model": "gpt-oss:120b", "choices": [{"message": {"content": json.dumps(next(replies))}}]}
             return BytesIO(json.dumps(response).encode())
 
         opener.return_value.open.side_effect = receive
@@ -93,10 +97,11 @@ class ResearchAppTests(unittest.TestCase):
         self.assertEqual(record.prompt, sent[0][1]["messages"][0]["content"])
         self.assertTrue(sent[0][0].endswith("/chat/completions"))
         self.assertNotIn("fixture-key", record.prompt)
-        app.chat_input[0].set_value("What would challenge that interpretation?").run()
+        app.chat_input[0].set_value("Explain that in simpler terms.").run()
         self.assertFalse(app.exception)
-        self.assertIn('Previous same-case questions: ["How strong is reported operating performance?"]', sent[1][1]["messages"][0]["content"])
-        self.assertNotIn(finding(evidence)["concern"], sent[1][1]["messages"][0]["content"])
+        self.assertIn(f'"previous_validated_answer": "{answer}"', sent[1][1]["messages"][0]["content"])
+        self.assertEqual(app.session_state["research_records"][1].finding["answer"],
+                         "Operations retained more revenue as profit.")
         next(button for button in app.button if button.label == "New chat").click().run()
         self.assertEqual(len(app.session_state["research_records"]), 2)
         self.assertFalse(app.chat_input[0].value)

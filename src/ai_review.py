@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from src.assumptions import ANNUAL_COST
+from src.local_settings import local_settings
 from src.valuation import FY25, OPENING
 from src.financial_tools import TOOLS, run_financial_tool
 from src.integration import (
@@ -136,12 +137,20 @@ def prepare_evidence_packet(packet, policy, result, adjustment=None, valuation_i
     return {"case_version": sha256(_json(content).encode()).hexdigest(), **content}
 
 
+def contains_local_secret(text):
+    names = ("GENAI_API_KEY", "ALPHAVANTAGE_API_KEY", "ALPHA_VANTAGE_API_KEY", "SEC_USER_AGENT")
+    try:
+        secrets = local_settings(names).values()
+    except (OSError, ValueError):
+        secrets = (os.getenv(name, "").strip() for name in names)
+    return any(secret and secret in text for secret in secrets)
+
+
 def research_question(value):
     if not isinstance(value, str) or len(value) > 600 or any(not char.isprintable() and not char.isspace() for char in value):
         raise ValueError("Use a financial research question of at most 600 characters.")
     clean = " ".join(value.split())
-    keys = (os.getenv(name, "") for name in ("GENAI_API_KEY", "ALPHAVANTAGE_API_KEY", "ALPHA_VANTAGE_API_KEY"))
-    if any(key and key in clean for key in keys) or re.search(r"\b\S+@\S+\.\S+|https?://", clean, re.I):
+    if contains_local_secret(clean) or re.search(r"\b\S+@\S+\.\S+|https?://", clean, re.I):
         raise ValueError("Remove credentials, email addresses and external links from the research question.")
     return clean
 
@@ -590,9 +599,14 @@ def preview_scenario(record, evidence, policy):
 
 
 def system_review_ready(records, case_version, parent_version=None):
-    current = [row for row in records if row.case_version == case_version and row.finding is not None and row.route != "imported_archive"]
+    def decision_review(row):
+        return (row.finding is not None and row.route != "imported_archive" and
+                not (row.tool_trace and row.tool_trace.get("workflow") == "market"))
+
+    current = [row for row in records if row.case_version == case_version and decision_review(row)]
     relevant = current + [row for row in records if parent_version and row.case_version == parent_version
-                          and row.finding is not None and row.route != "imported_archive"]
-    return bool(current) and all(row.route in {"purdue_api", "manual"} and row.source_verified
-                                 and row.disposition in {"accepted", "corrected", "rejected"}
-                                 for row in relevant)
+                          and decision_review(row)]
+    challenge = any("answer" not in row.finding for row in current)
+    return challenge and all(row.route in {"purdue_api", "manual"} and row.source_verified
+                             and row.disposition in {"accepted", "corrected", "rejected"}
+                             for row in relevant)

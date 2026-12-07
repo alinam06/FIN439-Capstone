@@ -108,17 +108,18 @@ class ToolTests(unittest.TestCase):
             ai.validate_response(json.dumps(invalid), self.case.evidence, "challenge_assumptions")
 
     @patch.dict("os.environ", {"GENAI_API_KEY": "fixture-key", "GENAI_MODEL": "mock-model"})
-    @patch("src.ai_review.call_purdue")
+    @patch("src.financial_answers.call_purdue")
     def test_decision_to_copilot_shows_calculation_without_auto_sending(self, purdue):
-        req = json.dumps(make_tool(self.case, "investment_requirements"))
-        final = json.dumps(response(self.case, action="missing_evidence"))
-        purdue.side_effect = [(req, "mock-model"), (final, "mock-model")]
+        final = json.dumps({"case_version": self.case.version, "answer": "The proposal exceeds the stress budget.",
+                            "source_ids": ["PORTFOLIO"]})
+        purdue.return_value = (final, "mock-model")
         app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
         next(button for button in app.button if button.label == "Research this decision").click().run()
         self.assertEqual(app.title[0].value, "Research Copilot")
         purdue.assert_not_called()
         next(button for button in app.button if button.label == "Investigate from the committee briefing").click().run()
         self.assertFalse(app.exception)
-        self.assertEqual(purdue.call_count, 2)
-        self.assertTrue(any("Additional loss under stress (USD): 183,613.40" in message.value for message in app.text))
+        purdue.assert_called_once()
+        self.assertAlmostEqual(app.session_state["research_records"][0].tool_trace["results"]
+                               ["Additional loss under stress (USD)"], 183613.40, places=2)
         self.assertEqual(app.session_state["workspace_inputs"], self.case.inputs)

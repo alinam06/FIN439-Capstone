@@ -96,3 +96,19 @@
     color: #F8FAFC;
     font-variant-numeric: tabular-nums;
 }
+
+
+/* Keep grouped metrics readable when the browser is zoomed or the sidebar is open. */
+[class*="st-key-terminal-metrics-"] [data-testid="stMetricValue"] > div {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+}
+[class*="st-key-terminal-metrics-"] [data-testid="stMetricLabel"] p {
+    font-size: .82rem;
+    white-space: normal;
+}
+.st-key-terminal-nav label {
+    padding-block: .22rem;
+}
