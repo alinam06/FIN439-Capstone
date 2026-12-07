@@ -373,13 +373,18 @@ def available_models():
     response = _request("/models")
     if not isinstance(response, dict) or not isinstance(response.get("data"), list):
         raise ProviderError("Purdue did not return a model list for this account.")
-    return tuple(item["id"] for item in response["data"] if isinstance(item, dict)
-                 and isinstance(item.get("id"), str) and item["id"].strip())
+    return tuple(dict.fromkeys(item["id"] for item in response["data"] if isinstance(item, dict)
+                              and safe_model_id(item.get("id"))))
 
 
-def call_purdue(prompt):
-    model = configured_model()
-    if model == os.getenv("GENAI_API_KEY", "").strip():
+def safe_model_id(value):
+    return (isinstance(value, str) and 1 <= len(value) <= 160 and value.isprintable()
+            and value == value.strip() and not contains_local_secret(value))
+
+
+def call_purdue(prompt, *, selected_model=None):
+    model = selected_model if selected_model is not None else configured_model()
+    if not safe_model_id(model):
         raise ProviderError("GENAI_MODEL must contain the hosted model ID.")
     response = _request("/chat/completions", {
         "model": model, "messages": [{"role": "user", "content": prompt}], "stream": False,
@@ -396,7 +401,7 @@ def call_purdue(prompt):
     except (AttributeError, KeyError, IndexError, TypeError):
         raise ProviderError("Purdue returned no completion text. Check limits or use manual review.") from None
     served = response.get("model")
-    return raw, served if isinstance(served, str) and served.strip() else model
+    return raw, served if safe_model_id(served) else f"{model} (provider did not report served ID)"
 
 
 @dataclass(frozen=True)
@@ -429,8 +434,7 @@ def _timestamp():
 def _record_response(evidence, action, raw, model, route, *, question="", history=(), conversation=1):
     if not isinstance(model, str) or not model.strip() or len(model) > 160:
         raise ValueError("Enter the actual provider and model identifier.")
-    key = os.getenv("GENAI_API_KEY", "").strip()
-    if key and (key in model or key in raw):
+    if contains_local_secret(model) or contains_local_secret(raw):
         raise ValueError("Response or model field contains a configured secret. Remove it before recording.")
     prompt = build_prompt(evidence, action, question=question, history=history)
     normalization = []
@@ -444,7 +448,7 @@ def _record_response(evidence, action, raw, model, route, *, question="", histor
                         normalization=tuple(normalization) if finding else ())
 
 
-def request_challenge(evidence, action, *, question="", history=(), conversation=1):
+def request_challenge(evidence, action, *, question="", history=(), conversation=1, selected_model=None):
     """Allow a direct answer or one validated, read-only calculation followed by interpretation."""
     base = build_prompt(evidence, action, question=question, history=history)
     catalog = {name: detail for name, detail in TOOLS.items()
@@ -453,7 +457,8 @@ def request_challenge(evidence, action, *, question="", history=(), conversation
     prompt = (base + "\nOptional tool protocol: answer directly unless a tool will help. Instead of the answer, "
               "you may return only a JSON object with case_version, tool, and arguments. "
               f"Allowed tools: {_json(catalog)}. Never request external data.")
-    raw, model = call_purdue(prompt)
+    options = {"selected_model": selected_model} if selected_model else {}
+    raw, model = call_purdue(prompt, **options)
     turn = _record_response(evidence, action, raw, model, "purdue_api",
                             question=question, history=history, conversation=conversation)
     turn = replace(turn, prompt=prompt)
@@ -465,7 +470,7 @@ def request_challenge(evidence, action, *, question="", history=(), conversation
         return turn
     if "tool" not in request:
         return turn
-    trace = {"initial_prompt": prompt, "initial_response": raw}
+    trace = {"initial_prompt": prompt, "initial_response": raw, "initial_model": model}
     try:
         result = run_financial_tool(request, evidence, action)
     except (ValueError, ArithmeticError) as error:
@@ -478,7 +483,7 @@ def request_challenge(evidence, action, *, question="", history=(), conversation
                       "The app displays exact tool results independently. A preview does not apply a scenario.")
     trace["followup_prompt"] = final_prompt
     try:
-        answer, final_model = call_purdue(final_prompt)
+        answer, final_model = call_purdue(final_prompt, **options)
     except ProviderError as error:
         return replace(turn, guard_result=f"Python calculated the tool result. Purdue interpretation failed: {error}",
                        tool_trace=trace)

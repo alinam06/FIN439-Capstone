@@ -71,6 +71,9 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
     approach_key = f"approach-{version}-{thread}"
     override = state.get(approach_key, "auto")
     key_present = bool(os.getenv("GENAI_API_KEY", "").strip())
+    model_choice = state.get("copilot_model")
+    model_options = ({"selected_model": model_choice}
+                     if model_choice in state.get("purdue_models", ()) else {})
     market = market_context is not None
     lead, control = st.columns([3, 1])
     with lead:
@@ -144,14 +147,15 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
                         can_request = key_present and (not market or permit_market)
                         if can_request:
                             with st.spinner("Interpreting the financial results"):
-                                row = complete_answer(row)
+                                row = complete_answer(row, **model_options)
                         elif market and not permit_market:
                             row = replace(row, guard_result="Market results are local. Purdue has not received them.")
                         records.append(row)
                         st.rerun()
                 elif key_present:
                     with st.spinner("Asking Purdue GenAI Studio"):
-                        records.append(request_challenge(evidence, action, question=cleaned, history=history, conversation=thread))
+                        records.append(request_challenge(evidence, action, question=cleaned, history=history,
+                                                         conversation=thread, **model_options))
                     state.purdue_completion_received = True
                     st.rerun()
                 else:
@@ -184,25 +188,33 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
                                "boilerportfolio-evidence.json", "application/json")
         with connection:
             model = configured_model()
-            listed = model in state.get("purdue_models", ())
-            st.caption(f"Purdue GenAI Studio · {model if model == 'gpt-oss:120b' or listed else 'configured account model'} · "
-                       f"Credential {'configured' if key_present else 'missing'}")
+            st.caption("Purdue GenAI Studio · " + ("Credential configured" if key_present else "Credential missing"))
             live = [row for row in records if row.route == "purdue_api"]
-            st.caption(f"Session Purdue response received at {live[-1].recorded_at_utc}." if live else
-                       "No Purdue response received in this session.")
-            st.caption("The app permits up to twenty provider attempts per rolling minute.")
+            st.caption(f"Last completion: {live[-1].model} · {live[-1].recorded_at_utc}" if live else
+                       "No Purdue completion received in this session.")
+            st.caption("Purdue allows twenty requests per minute per account.")
             if st.button("Check Purdue connection and list model IDs", disabled=not key_present):
                 try:
                     ids = available_models()
-                    if ids:
-                        state.purdue_models = ids
-                        state.purdue_model_list_at = datetime.now(UTC).isoformat(timespec="seconds")
-                        st.success("Authenticated model list received.")
-                        st.caption("The configured model is listed." if model in ids else "The configured model is absent from this list.")
-                    else:
-                        st.warning("Purdue returned no model IDs for this account.")
                 except ProviderError as error:
                     st.error(str(error))
+                else:
+                    state.purdue_models = ids
+                    state.purdue_model_list_at = datetime.now(UTC).isoformat(timespec="seconds")
+                    if state.get("copilot_model") not in ids:
+                        state.pop("copilot_model", None)
+                    if ids:
+                        st.success("Authenticated model list received.")
+                    else:
+                        st.warning("Purdue returned no model IDs for this account.")
+            if ids := state.get("purdue_models", ()):
+                st.selectbox("Purdue model", (None, *ids), key="copilot_model", width=340,
+                             format_func=lambda value: value or
+                             (f"Configured default · {model}" if model in ids else "Use configured default"))
+                if model not in ids and state.get("copilot_model") is None:
+                    st.caption("The configured default was absent from the last model list. Choose a listed model to use this session.")
+            else:
+                st.caption("Check the connection to enable model selection. Until then, the configured default applies.")
         with manual:
             if market:
                 st.caption("The market comparison stays local unless you authorize sharing its summary. "
@@ -285,6 +297,8 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
     with st.chat_message("user"):
         _message(row.question or LABELS[row.action])
     with st.chat_message("assistant"):
+        if row.route == "purdue_api":
+            st.caption(f"Purdue GenAI Studio · {row.model}")
         direct = bool(row.tool_trace and "workflow" in row.tool_trace)
         if direct:
             _direct_result(row, index, records, evidence)

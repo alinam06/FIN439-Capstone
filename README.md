@@ -161,3 +161,23 @@ From the repository root, run `python3 -m src.local_settings` for Purdue using y
 In Research Copilot, ask why the investment does not qualify, how profitable Netflix is, or how much downside the proposal adds. BoilerPortfolio shows the Python results even if Purdue is unavailable. A follow-up such as “Explain that in simpler terms” can retain the previous verified structure and exact figures. AI interpretation still requires independent financial review. Choose **Challenge the valuation** to exercise the stricter, load-bearing research path in `src/ai_review.py::request_challenge`. A supported scenario still requires independent review and explicit approval before applying.
 
 Market Research can open a separate Copilot conversation scope with its selected historical comparison. The results are calculated from adjusted closes and displayed locally. Share only permitted aggregate results with Purdue using the explicit checkbox. See the [December 7 validation and browser checklist](docs/december-7-validation.md).
+
+### Compare Purdue models
+
+In **Research Copilot → Advanced and audit → Provider connection**, select **Check Purdue connection and list model IDs**. The picker uses that account's authenticated list. A choice applies only to the current Streamlit session. Each completion records the served model ID when Purdue reports it.
+
+To run an equal-input benchmark, stop other use of the same Purdue account and allow the previous minute's request window to clear. From the repository root:
+
+```sh
+python3 -m tools.benchmark_purdue --list
+```
+
+Copy the exact available IDs for GPT-OSS 120B, Gemma 4 26B-A4B, and the advertised Qwen 27B model. A display name alone does not confirm API access. Wait at least one minute after listing if there was other account activity, then run:
+
+```sh
+python3 -m tools.benchmark_purdue --models 'GPT_OSS_ID' 'GEMMA_ID' 'QWEN_ID'
+```
+
+Replace all three placeholders with the authenticated IDs. The comparison uses one catalog request and up to 15 sequential completions. Use the same Python that runs BoilerPortfolio. The private output includes exact prompts, original answers, requested and served IDs, automatic verification, and completion times. The simplified follow-up uses fixed prior context to hold inputs equal across models. It is separate from the live conversation check and the Locked Changed-Input Record.
+
+Review each candidate answer for financial accuracy, numerical grounding in the displayed Python results, conversational quality, and instruction following. Use 0 for material failure, 1 for partial fulfillment, and 2 for fully meeting the question and evidence. Automatic verification is reported separately. Eliminate models with material financial errors. Prefer reliable verification and grounded interpretations, then use conversational quality and median completion time to distinguish otherwise comparable models. A single small run supports a provisional choice.

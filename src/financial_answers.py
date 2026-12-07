@@ -138,11 +138,12 @@ def validate_interpretation(raw, record):
     return {"answer": answer.strip(), "evidence_ids": list(dict.fromkeys(ids)), "adjustment": None}
 
 
-def complete_answer(record, *, raw=None, model=None):
+def complete_answer(record, *, raw=None, model=None, selected_model=None):
     route = "manual" if raw is not None else "purdue_api"
     if raw is None:
         try:
-            raw, model = call_purdue(record.prompt)
+            options = {"selected_model": selected_model} if selected_model else {}
+            raw, model = call_purdue(record.prompt, **options)
         except ProviderError as error:
             return replace(record, guard_result=f"AI interpretation unavailable. {error}")
     try:
