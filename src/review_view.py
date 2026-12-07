@@ -10,6 +10,7 @@ import re
 import streamlit as st
 
 from src.integration import ValuationInputs
+from src.presentation import conversation_message, figures, insight
 from src.financial_answers import (FOLLOW_UP, TITLES, complete_answer, financial_results, prepare_answer, workflow)
 
 from src.ai_review import (
@@ -77,14 +78,14 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
     market = market_context is not None
     lead, control = st.columns([3, 1])
     with lead:
-        scope = "January case with approved stress scenario" if active else "January 23, 2026 historical case"
-        st.caption(f"Netflix · {'Updated market research' if market else scope}")
-        st.write("Compare realized return, volatility and drawdown for the selected window." if market else
-                 "Ask about reported performance, valuation or the proposed investment.")
         if market:
-            st.caption(market_context[1]["ALPHA"]["period"])
+            st.caption(f"Historical performance · {market_context[1]['ALPHA']['period']}")
+        elif active:
+            st.caption("January case with approved stress comparison")
+        else:
+            st.caption("Company results, valuation and portfolio impact")
     with control:
-        if st.button("New chat", width="stretch"):
+        if st.button("New chat"):
             latest = max([thread, state.get("latest_research_thread", 1), *(row.conversation for row in records)])
             state.latest_research_thread = state.research_thread = latest + 1
             st.rerun()
@@ -108,7 +109,7 @@ def research_copilot(evidence, baseline_version, policy, *, market_context=None)
     suggestions = (("Compare returns and risk", "How did adding Netflix change historical return and risk?"),) if market else SUGGESTIONS
     shortcuts = st.columns(len(suggestions))
     for column, (label, suggestion) in zip(shortcuts, suggestions):
-        if column.button(label, width="stretch"):
+        if column.button(label):
             chosen = suggestion
     question = st.chat_input("Ask a question or follow up about Netflix", max_chars=600, key=f"chat-{thread}")
     if incoming := (question or chosen):
@@ -182,7 +183,7 @@ def _advanced(evidence, records, thread, actions, approach_key, active, key_pres
             ["Financial sources used", "Provider connection", "Manual research", "Research records"]
         )
         with sources:
-            st.caption(f"Source version {version[:12]}. Later-market data and prior AI text stay out of the January prompt.")
+            st.caption(f"Source version {version[:12]}. Updated market data stays out of the January decision. Same-case follow-ups can use the preceding verified interpretation.")
             st.json(evidence)
             st.download_button("Download financial sources", json.dumps(evidence, indent=2, ensure_ascii=False),
                                "boilerportfolio-evidence.json", "application/json")
@@ -294,9 +295,9 @@ def _message(paragraph):
 
 
 def _render_turn(row, index, records, events, evidence, baseline_version, policy):
-    with st.chat_message("user"):
+    with conversation_message("user"):
         _message(row.question or LABELS[row.action])
-    with st.chat_message("assistant"):
+    with conversation_message("assistant"):
         if row.route == "purdue_api":
             st.caption(f"Purdue GenAI Studio · {row.model}")
         direct = bool(row.tool_trace and "workflow" in row.tool_trace)
@@ -304,7 +305,7 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
             _direct_result(row, index, records, evidence)
         else:
             if row.tool_trace and (result := row.tool_trace.get("result")):
-                with st.expander("Python calculation", expanded=True):
+                with st.expander("Scenario or financial calculation"):
                     st.caption("Read-only result for this question. The active case is unchanged.")
                     for label, value in result.items():
                         if isinstance(value, (float, int)):
@@ -313,8 +314,8 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
                             st.text(f"{label}: " + ("; ".join(value) if value else "None"))
                         else:
                             st.text(f"{label}: {value}")
-            st.caption("Purdue research" if row.route == "purdue_api" else
-                       "Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
+            if row.route != "purdue_api":
+                st.caption("Imported research archive" if row.route == "imported_archive" else "Manually supplied research")
             if row.finding:
                 st.markdown("**Answer**")
                 _message(row.finding["claim"])
@@ -365,36 +366,89 @@ def _render_turn(row, index, records, events, evidence, baseline_version, policy
             _technical_record(row)
 
 
+KEY_FIGURES = {
+    "decision": ("Historical close (USD/share)", "Base value (USD/share)", "Valuation upside (%)", "Approved investment (USD)"),
+    "valuation": ("Historical close (USD/share)", "Base value (USD/share)", "Valuation upside (%)",
+                  "Price that would meet the valuation hurdle (USD/share)"),
+    "portfolio": ("Reference stress loss (USD)", "Proposed stress loss (USD)",
+                  "Additional loss under stress (USD)", "Allowed additional stress loss (USD)"),
+    "company": ("Reported revenue (USD millions)", "Reported operating margin (%)",
+                "Operating cash flow (USD millions)", "Operating cash flow margin (%)"),
+}
+
+
+def result_text(label, value):
+    if isinstance(value, (list, tuple)):
+        return " · ".join(value) or "None"
+    if type(value) is bool:
+        return "Yes" if value else "No"
+    if isinstance(value, (int, float)):
+        if label.endswith(" (%)"):
+            return f"{value:,.2f}%"
+        if label.endswith(" (USD millions)"):
+            return f"${value:,.2f}M"
+        if label.endswith(" (USD/share)"):
+            return f"${value:,.2f} per share"
+        return f"${value:,.2f}"
+    return value
+
+
+def answer_summary(workflow, values):
+    if workflow == "company":
+        return (f"Netflix reported a {values['Reported operating margin (%)']:.2f}% operating margin. "
+                f"Operating cash flow was {values['Operating cash flow margin (%)']:.2f}% of revenue.")
+    if workflow == "valuation":
+        gap = values["Valuation upside (%)"]
+        direction = "above" if gap >= 0 else "below"
+        return f"The base valuation is {abs(gap):.2f}% {direction} the historical close."
+    if workflow in {"decision", "portfolio"}:
+        added = values["Additional loss under stress (USD)"]
+        budget = values["Allowed additional stress loss (USD)"]
+        stress = (f"The proposal adds ${added:,.2f} of loss under stress against a ${budget:,.2f} limit."
+                  if added else "The proposal adds no modeled loss under this stress.")
+        if workflow == "portfolio":
+            return stress
+        decision = ("Do not initiate a position." if values["Approved investment (USD)"] == 0 else
+                    "Review the approved allocation.")
+        screen = (" The valuation requirement fails." if not values["Valuation requirement met"] else "")
+        return f"{decision}{screen} {stress}"
+    benchmark = values.get("60/40 VT/LQD proxy · annualized return (%)")
+    proposal = values.get("Proposed Netflix investment · annualized return (%)")
+    if benchmark is not None and proposal is not None:
+        return (f"The proposed allocation returned {proposal:.2f}% annualized versus {benchmark:.2f}% for the proxy "
+                "over the selected historical window.")
+    return "The proposed allocation comparison is unavailable for this historical window."
+
+
 def _direct_result(row, index, records, evidence):
     trace = row.tool_trace
-    st.markdown(f"**{TITLES[trace['workflow']]}**")
-    rows = []
-    for label, value in trace["results"].items():
-        if isinstance(value, list):
-            value = " · ".join(value) or "None"
-        elif type(value) is bool:
-            value = "Yes" if value else "No"
-        elif isinstance(value, (int, float)):
-            if label.endswith(" (%)"):
-                value = f"{value:,.2f}%"
-            elif label.endswith(" (USD millions)"):
-                value = f"${value:,.2f}M"
-            elif label.endswith(" (USD/share)"):
-                value = f"${value:,.2f} per share"
-            else:
-                value = f"${value:,.2f}"
-        rows.append({"Measure": label.split(" (")[0], "Result": value})
-    st.dataframe(rows[:9], hide_index=True, width="stretch", height="content")
+    workflow_name = trace["workflow"]
+    values = trace["results"]
+    previous = next((item for item in reversed(records[:index])
+                     if item.conversation == row.conversation and item.case_version == row.case_version and
+                     bool(item.tool_trace and item.tool_trace.get("workflow") == "market") ==
+                     (workflow_name == "market")), None)
+    same_results = bool(FOLLOW_UP.search(row.question) and previous and previous.tool_trace and
+                        previous.tool_trace.get("results") == values and
+                        previous.tool_trace.get("sources") == trace["sources"])
+    st.markdown(f"**{TITLES[workflow_name]}**")
+    if not same_results or not row.finding:
+        insight(answer_summary(workflow_name, values))
     if row.finding:
+        _message(row.finding["answer"])
         st.caption("AI interpretation · Awaiting independent verification" if row.disposition == "pending"
                    else "AI interpretation · Analyst review recorded")
-        _message(row.finding["answer"])
     else:
         st.caption(row.guard_result if row.route == "calculation_only" else
                    "The AI interpretation did not pass verification. The calculated figures remain available.")
-    if len(rows) > 9:
-        with st.expander("More figures and assumptions"):
-            st.dataframe(rows[9:], hide_index=True, width="stretch")
+    if not same_results:
+        keys = KEY_FIGURES.get(workflow_name, tuple(values)[:4])
+        figures([(key.split(" (")[0], result_text(key, values[key])) for key in keys if key in values])
+    else:
+        st.caption("Uses the same figures and sources as the preceding answer.")
+    with st.expander("Full financial results"):
+        st.dataframe([{"Measure": label, "Result": result_text(label, value)} for label, value in values.items()],
+                     hide_index=True, width="stretch")
     with st.expander("Supporting sources"):
         for key, source in trace["sources"].items():
             label = SOURCE_TITLES.get(key, key)

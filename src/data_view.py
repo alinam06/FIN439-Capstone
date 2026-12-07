@@ -3,6 +3,7 @@
 import streamlit as st
 
 from src import research_data
+from src.presentation import panel
 from src.provider_state import load_provider_snapshots, monthly_coverage_status, status_rows
 from src.workspace import export_case, restore_case
 from src.workspace_views import table
@@ -44,9 +45,9 @@ def data_validation(case, restore):
     providers, files, evidence = st.tabs(["Sources & refresh", "Case files", "Validation"])
     with providers:
         snapshots, invalid = load_provider_snapshots()
-        st.subheader("Financial sources and AI access")
-        st.caption("The January decision uses its frozen inputs. Updated research uses private local snapshots.")
-        provider_status(snapshots)
+        with panel("source-status", "Financial sources and AI access",
+                   "The January decision uses frozen inputs. Updated research uses private local downloads."):
+            provider_status(snapshots)
         with st.expander("Coverage and retrieval dates", expanded=True):
             cached_coverage(snapshots, invalid)
         with st.expander("Refresh a single private dataset"):

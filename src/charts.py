@@ -138,3 +138,29 @@ def reported_line(rows, field, number_format, color):
                      axis=alt.Axis(format=number_format), scale=alt.Scale(zero=False)),
              tooltip=[alt.Tooltip("Year:O"), alt.Tooltip(field=field, type="quantitative", format=number_format)])
     return finish(chart, 168)
+
+
+def reported_columns(rows, fields=("Revenue", "Operating income")):
+    points = [{"Year": row["Year"], "Measure": field, "USD billions": row[field] / 1000}
+              for row in rows for field in fields]
+    chart = alt.Chart(pd.DataFrame(points)).mark_bar(cornerRadiusEnd=3).encode(
+        x=alt.X("Year:O", title=None, axis=alt.Axis(labelAngle=0)),
+        xOffset="Measure:N",
+        y=alt.Y("USD billions:Q", title="USD billions", axis=alt.Axis(tickCount=4)),
+        color=alt.Color("Measure:N", scale=alt.Scale(domain=list(fields), range=[TEAL, BLUE]),
+                        legend=alt.Legend(orient="bottom", title=None, columns=1)),
+        tooltip=["Year:O", "Measure:N", alt.Tooltip("USD billions:Q", format=",.3f")],
+    )
+    return finish(chart, 145)
+
+
+def portfolio_pnl_chart(reference, proposed):
+    data = pd.DataFrame({"Portfolio": ["Reference", "With Netflix"], "P&L": [reference, proposed]})
+    chart = alt.Chart(data).mark_bar(size=17, cornerRadiusEnd=3).encode(
+        y=alt.Y("Portfolio:N", title=None, sort=["Reference", "With Netflix"]),
+        x=alt.X("P&L:Q", title="Change in portfolio value (USD)", axis=alt.Axis(format="$~s", tickCount=4)),
+        color=alt.condition("datum.Portfolio === 'Reference'", alt.value(SLATE),
+                            alt.value("#DA8990" if proposed < reference else TEAL)),
+        tooltip=["Portfolio:N", alt.Tooltip("P&L:Q", format="$,.2f")],
+    )
+    return finish(chart, 86)

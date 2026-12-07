@@ -21,8 +21,8 @@ class ApplicationTests(unittest.TestCase):
         app = AppTest.from_file(str(APP)).run()
         self.assertFalse(app.exception)
         self.assertFalse(app.error)
-        text = " ".join(item.value for item in app.markdown)
-        self.assertTrue(any("Additional loss under stress exceeds the limit" in item.value for item in app.warning))
+        text = " ".join(item.value for item in (*app.markdown, *app.caption))
+        self.assertTrue(any("Additional loss under stress exceeds the limit" in item.proto.body for item in app.get("html")))
         self.assertIn("Approved weight 0.00%", text)
         self.assertIn("$43.52 or lower", text)
         self.assertIn("$100,000 budget", text)
@@ -40,7 +40,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("cannot fund", app.error[0].value)
         self.assertEqual(app.session_state["workspace_inputs"].policy.proposed_weight, .05)
         app.radio(key="workspace_page").set_value("Executive Overview").run()
-        self.assertTrue(any("Approved weight 0.00%" in item.value for item in app.markdown))
+        self.assertTrue(any("Approved weight 0.00%" in item.value for item in app.caption))
 
     @patch.dict("os.environ", {"GENAI_API_KEY": "", "GENAI_MODEL": ""})
     def test_manual_review_approval_and_invalidation(self):
@@ -66,7 +66,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("approved_scenario", app.session_state)
         self.assertEqual(app.session_state["research_events"][-1]["event"], "scenario_executed")
         app.radio(key="workspace_page").set_value("Executive Overview").run()
-        self.assertTrue(any("Independent review of a current AI challenge is required" in item.value for item in app.markdown))
+        self.assertTrue(any("Independent review of a current AI challenge is required" in item.value for item in app.caption))
         app.radio(key="workspace_page").set_value("AI Research Copilot").run()
         original_scenario = app.session_state["approved_scenario"]
         original_records = list(app.session_state["research_records"])

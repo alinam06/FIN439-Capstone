@@ -113,3 +113,9 @@ All 60 tests passed. All seven pages rendered in AppTest with and without caches
 Verified Purdue's documented GET model catalog and per-user 20-request limit. Added a session-only selector populated from the authenticated catalog. Record the reported model for direct and challenge completions, including the initial model in a tool trace. Added a private three-model comparison with five fixed January prompts per candidate, original responses, timing, guard outcomes, and a manual financial-quality rubric. The request schedule uses at most 16 calls per completed run. No model ID was inferred from its public display name.
 
 The authenticated catalog request failed to connect from this environment. No model completions were attempted, and there is no live ranking or default change. All 63 tests passed, including mocked catalog and selection checks and the fixed-input benchmark test. The existing key, financial models and official Locked Changed-Input Record were untouched.
+
+### 2026-12-07 — Product presentation reconstruction
+
+Saved the pre-edit checkpoint at `39862ec`. Replaced the presentation shell, built shared financial panels and figure strips, and reorganized the Executive Overview around decision, valuation, and stress headroom. Rebuilt the company and portfolio workflows around filed results and funding consequences. Market Research, Scenarios and Data & Validation use the shared panels, and the Copilot shows concise calculations with expandable supporting evidence and suppresses duplicate displays on same-result follow-ups.
+
+All 63 tests passed and the seven-page AppTest smoke ran with and without local datasets. The frozen figures reconciled. Browser capture and visual acceptance are pending because the local server bind and Chrome access were unavailable. The reconstruction does not claim a new live provider result or student validation. See [presentation validation](presentation-validation.md).

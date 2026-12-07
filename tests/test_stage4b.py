@@ -102,6 +102,10 @@ class ResearchAppTests(unittest.TestCase):
         self.assertIn(f'"previous_validated_answer": "{answer}"', sent[1][1]["messages"][0]["content"])
         self.assertEqual(app.session_state["research_records"][1].finding["answer"],
                          "Operations retained more revenue as profit.")
+        result_cards = [item for item in app.get("html") if 'class="bp-figures"' in item.proto.body]
+        self.assertEqual(len(result_cards), 1)
+        self.assertEqual(result_cards[0].proto.body.count("<dt>"), 4)
+        self.assertTrue(any("same figures and sources" in item.value for item in app.caption))
         next(button for button in app.button if button.label == "New chat").click().run()
         self.assertEqual(len(app.session_state["research_records"]), 2)
         self.assertFalse(app.chat_input[0].value)

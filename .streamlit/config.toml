@@ -1,7 +1,7 @@
 [theme]
 base = "dark"
 primaryColor = "#2DB6AD"
-backgroundColor = "#0C1421"
+backgroundColor = "#0B1120"
 secondaryBackgroundColor = "#172436"
 textColor = "#F8FAFC"
 borderColor = "#263449"
@@ -19,7 +19,7 @@ font = "sans serif"
 baseFontSize = 14
 metricValueFontSize = "1.35rem"
 metricValueFontWeight = 650
-headingFontSizes = ["1.65rem", "1.2rem", "1.04rem"]
+headingFontSizes = ["1.65rem", "1.24rem", "1.05rem"]
 headingFontWeights = [700, 650, 600]
 baseRadius = "0.55rem"
 paddingTop = "0.75rem"
@@ -28,7 +28,7 @@ showWidgetBorder = true
 showSidebarBorder = true
 
 [theme.sidebar]
-backgroundColor = "#0B1220"
+backgroundColor = "#0E1726"
 secondaryBackgroundColor = "#172436"
 textColor = "#F8FAFC"
 primaryColor = "#5EEAD4"

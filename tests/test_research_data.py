@@ -135,5 +135,5 @@ class OptionalDataAppTests(unittest.TestCase):
         self.assertTrue(exported.proto.url)
         self.assertAlmostEqual(baseline.stress[-1].incremental_pnl, -183613.40033698693)
         app.radio(key="workspace_page").set_value("Executive Overview").run()
-        self.assertTrue(any("Approved weight 0.00%" in item.value for item in app.markdown))
+        self.assertTrue(any("Approved weight 0.00%" in item.value for item in app.caption))
         network.assert_not_called()

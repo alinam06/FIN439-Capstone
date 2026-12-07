@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.data_view import data_validation
+from src.presentation import company_header, sidebar_navigation
 from src.review_view import research_copilot
 from src.workspace import DEFAULT_INPUTS, calculate_case
 from src.workspace_views import company, market, market_research_context, overview, portfolio, risk
@@ -40,11 +41,7 @@ def main():
     adjustment = active["adjustment"] if active else None
     case = calculate_case(inputs, adjustment) if adjustment else baseline
     with st.sidebar:
-        st.title("BoilerPortfolio")
-        st.caption("AI Investment Intelligence")
-        with st.container(key="terminal-nav", gap="small"):
-            page = st.radio("Workspace navigation", PAGES, label_visibility="collapsed", key="workspace_page")
-        st.caption(f"Netflix · {inputs.policy.horizon_years}-year mandate")
+        page = sidebar_navigation(PAGES)
         with st.expander("Case details"):
             st.caption(f"January 23, 2026 · Case {case.version[:12]}")
         if active and st.button("Remove approved stress comparison"):
@@ -57,10 +54,8 @@ def main():
                 commit_inputs(DEFAULT_INPUTS, restored=True)
 
     market_selection = state.get("market_research_selection") if page == "AI Research Copilot" else None
-    st.caption("NETFLIX · NFLX  /  " + (
-        "UPDATED MARKET RESEARCH" if page == "Market Research" or market_selection else
-        "JANUARY 23, 2026 · HISTORICAL DECISION"))
-    st.title("Research Copilot" if page == "AI Research Copilot" else page)
+    company_header("Research Copilot" if page == "AI Research Copilot" else page, case,
+                   market=page == "Market Research" or bool(market_selection))
     if page == "Executive Overview":
         overview(case, baseline, adjustment)
     elif page == "Company Analysis":
