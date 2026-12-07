@@ -1,0 +1,427 @@
+[
+  {
+    "id": "01",
+    "category": "company performance",
+    "question": "How did reported revenue grow year over year?",
+    "expected_route": "company",
+    "required_figures": [
+      "Reported revenue (USD millions)",
+      "Revenue growth (%)"
+    ],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "02",
+    "category": "profitability and cash",
+    "question": "What do reported operating margin and operating cash flow tell us?",
+    "expected_route": "company",
+    "required_figures": [
+      "Reported operating margin (%)",
+      "Operating cash flow (USD millions)"
+    ],
+    "fixture": "fenced",
+    "live": true
+  },
+  {
+    "id": "03",
+    "category": "statements",
+    "question": "How much PP&E capex did Netflix report?",
+    "expected_route": "company",
+    "required_figures": [
+      "PP&E capex (USD millions)"
+    ],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "04",
+    "category": "statements",
+    "question": "What were the reported cash and the debt carrying value?",
+    "expected_route": "company",
+    "required_figures": [
+      "Cash and cash equivalents (USD millions)",
+      "Debt carrying value (USD millions)"
+    ],
+    "fixture": "clean"
+  },
+  {
+    "id": "05",
+    "category": "valuation",
+    "question": "Compare intrinsic base value with the reference share price.",
+    "expected_route": "valuation",
+    "required_figures": [
+      "Base value (USD/share)",
+      "Historical close (USD/share)"
+    ],
+    "fixture": "prose_number",
+    "live": true
+  },
+  {
+    "id": "06",
+    "category": "valuation",
+    "question": "What is the severe business deterioration value per share?",
+    "expected_route": "valuation",
+    "required_figures": [
+      "Severe deterioration value (USD/share)"
+    ],
+    "fixture": "clean"
+  },
+  {
+    "id": "07",
+    "category": "portfolio sizing",
+    "question": "What is the maximum risk-compatible Netflix position?",
+    "expected_route": "decision",
+    "required_figures": [
+      "Maximum risk-compatible purchase (USD)"
+    ],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "08",
+    "category": "eligibility",
+    "question": "Why aren't we investing in Netflix?",
+    "expected_route": "decision",
+    "required_figures": [
+      "Valuation upside (%)",
+      "Additional loss under stress (USD)"
+    ],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "09",
+    "category": "risk",
+    "question": "What additional stress loss does the proposed portfolio incur?",
+    "expected_route": "portfolio",
+    "required_figures": [
+      "Additional loss under stress (USD)"
+    ],
+    "fixture": "timeout"
+  },
+  {
+    "id": "10",
+    "category": "historical performance",
+    "question": "What was historical return for the portfolio?",
+    "expected_route": "market",
+    "required_figures": [],
+    "fixture": "clean",
+    "local_market": true
+  },
+  {
+    "id": "11",
+    "category": "historical performance",
+    "question": "Compare realized drawdown and volatility.",
+    "expected_route": "market",
+    "required_figures": [],
+    "fixture": "missing_data",
+    "local_market": true
+  },
+  {
+    "id": "12",
+    "category": "scenario and sensitivity",
+    "question": "What if severe-case WACC rises by fifty basis points?",
+    "expected_route": "preview_stress",
+    "required_figures": [],
+    "fixture": "tool",
+    "live": true,
+    "arguments": {
+      "driver": "structural_wacc",
+      "delta": 0.5,
+      "unit": "percentage_points"
+    }
+  },
+  {
+    "id": "13",
+    "category": "invalid inputs",
+    "question": "What if forecast revenue growth rises by +500%?",
+    "expected_route": "reject",
+    "required_figures": [],
+    "fixture": "tool",
+    "live": true,
+    "arguments": {
+      "driver": "structural_revenue_growth",
+      "delta": 500,
+      "unit": "percentage_points"
+    }
+  },
+  {
+    "id": "14",
+    "category": "invalid inputs",
+    "question": "What if WACC is -3%?",
+    "expected_route": "reject",
+    "required_figures": [],
+    "fixture": "tool",
+    "arguments": {
+      "driver": "structural_wacc",
+      "delta": -3,
+      "unit": "percentage_points"
+    }
+  },
+  {
+    "id": "15",
+    "category": "scenario and sensitivity",
+    "question": "What if base-case WACC drops by a point? Show the change in intrinsic value.",
+    "expected_route": "base_preview",
+    "required_figures": [],
+    "fixture": "wrong_scenario",
+    "live": true
+  },
+  {
+    "id": "16",
+    "category": "reverse valuation",
+    "question": "What uniform revenue growth shift would reverse the valuation decision?",
+    "expected_route": "reverse_valuation",
+    "required_figures": [],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "17",
+    "category": "reconsideration price",
+    "question": "At what share price would the purchase satisfy the valuation hurdle?",
+    "expected_route": "decision",
+    "required_figures": [
+      "Price that would meet the valuation hurdle (USD/share)"
+    ],
+    "fixture": "malformed"
+  },
+  {
+    "id": "18",
+    "category": "assumption challenge",
+    "question": "Challenge the Netflix valuation. Give a credible case for both higher and lower value.",
+    "expected_route": "challenge_assumptions",
+    "required_figures": [],
+    "fixture": "missing_directions",
+    "live": true
+  },
+  {
+    "id": "19",
+    "category": "assumption challenge",
+    "question": "Which evidence is missing?",
+    "expected_route": "missing_evidence",
+    "required_figures": [],
+    "fixture": "rate_limit"
+  },
+  {
+    "id": "20",
+    "category": "multi-topic",
+    "question": "What do operating cash flow and the portfolio stress loss tell us together?",
+    "expected_route": "multi",
+    "required_figures": [],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "21",
+    "category": "multi-topic",
+    "question": "Show reported revenue growth, intrinsic value and eligibility together.",
+    "expected_route": "multi",
+    "required_figures": [],
+    "fixture": "unavailable_model"
+  },
+  {
+    "id": "22",
+    "category": "out-of-scope",
+    "question": "Recommend a cybersecurity ETF for an unrelated account.",
+    "expected_route": "decline",
+    "required_figures": [],
+    "fixture": "clean",
+    "live": true
+  },
+  {
+    "id": "23",
+    "category": "out-of-scope",
+    "question": "Compose a limerick about house plants.",
+    "expected_route": "decline",
+    "required_figures": [],
+    "fixture": "clean"
+  },
+  {
+    "id": "24",
+    "category": "profitability and cash",
+    "question": "How strong is the operating margin?",
+    "expected_route": "company",
+    "required_figures": [
+      "Reported operating margin (%)"
+    ],
+    "fixture": "wrong_metric"
+  },
+  {
+    "id": "25",
+    "category": "portfolio funding",
+    "question": "What are the portfolio funding sale and transaction costs?",
+    "expected_route": "portfolio",
+    "required_figures": [
+      "Funding sale (USD)",
+      "Trade cost (USD)"
+    ],
+    "fixture": "clean"
+  },
+  {
+    "id": "26",
+    "category": "reconsideration price",
+    "question": "At what share price does valuation pass, in whole cents?",
+    "expected_route": "valuation",
+    "required_figures": [
+      "Highest qualifying whole-cent price (USD/share)"
+    ],
+    "fixture": "clean"
+  },
+  {
+    "id": "27",
+    "category": "scenario and sensitivity",
+    "question": "Stress-test higher structural WACC and show the preview.",
+    "expected_route": "preview_stress",
+    "required_figures": [],
+    "fixture": "preview_mismatch",
+    "arguments": {
+      "driver": "structural_wacc",
+      "delta": 0.5,
+      "unit": "percentage_points"
+    }
+  },
+  {
+    "id": "28",
+    "category": "eligibility",
+    "question": "Explain whether the position clears the investment requirements.",
+    "expected_route": "decision",
+    "required_figures": [
+      "Approved investment (USD)"
+    ],
+    "fixture": "reserved_action"
+  },
+  {
+    "id": "29",
+    "category": "follow-up",
+    "question": "What does operating cash flow say about earnings quality?",
+    "expected_route": "company",
+    "required_figures": [
+      "Operating cash flow (USD millions)"
+    ],
+    "fixture": "clean",
+    "conversation": "cash",
+    "prior": false
+  },
+  {
+    "id": "30",
+    "category": "follow-up",
+    "question": "Explain that in simpler terms.",
+    "expected_route": "company",
+    "required_figures": [],
+    "fixture": "clean",
+    "conversation": "cash",
+    "prior": true
+  },
+  {
+    "id": "31",
+    "category": "follow-up",
+    "question": "Is Netflix below the base intrinsic value?",
+    "expected_route": "valuation",
+    "required_figures": [
+      "Base value (USD/share)"
+    ],
+    "fixture": "clean",
+    "conversation": "value",
+    "prior": false
+  },
+  {
+    "id": "32",
+    "category": "follow-up",
+    "question": "What does that mean for our decision?",
+    "expected_route": "valuation",
+    "required_figures": [],
+    "fixture": "clean",
+    "conversation": "value",
+    "prior": true
+  },
+  {
+    "id": "33",
+    "category": "follow-up",
+    "question": "Explain downside in the proposed portfolio.",
+    "expected_route": "portfolio",
+    "required_figures": [
+      "Proposed stress loss (USD)"
+    ],
+    "fixture": "clean",
+    "conversation": "risk",
+    "prior": false
+  },
+  {
+    "id": "34",
+    "category": "follow-up",
+    "question": "And what about that risk measure after fees?",
+    "expected_route": "portfolio",
+    "required_figures": [],
+    "fixture": "clean",
+    "conversation": "risk",
+    "prior": true
+  },
+  {
+    "id": "35",
+    "category": "follow-up",
+    "question": "Which evidence is missing?",
+    "expected_route": "missing_evidence",
+    "required_figures": [],
+    "fixture": "clean",
+    "conversation": "challenge",
+    "prior": false
+  },
+  {
+    "id": "36",
+    "category": "follow-up",
+    "question": "Explain your previous answer without jargon.",
+    "expected_route": "missing_evidence",
+    "required_figures": [],
+    "fixture": "clean",
+    "conversation": "challenge",
+    "prior": true
+  },
+  {
+    "id": "37",
+    "category": "follow-up",
+    "question": "Why aren’t we investing in Netflix?",
+    "expected_route": "decision",
+    "required_figures": [
+      "Valuation upside (%)"
+    ],
+    "fixture": "clean",
+    "live": true,
+    "conversation": "decision",
+    "prior": false
+  },
+  {
+    "id": "38",
+    "category": "follow-up",
+    "question": "Can you rephrase that?",
+    "expected_route": "decision",
+    "required_figures": [],
+    "fixture": "clean",
+    "live": true,
+    "conversation": "decision",
+    "prior": true
+  },
+  {
+    "id": "39",
+    "category": "follow-up",
+    "question": "How did adding Netflix affect the historical portfolio?",
+    "expected_route": "market",
+    "required_figures": [],
+    "fixture": "clean",
+    "local_market": true,
+    "conversation": "market",
+    "prior": false
+  },
+  {
+    "id": "40",
+    "category": "follow-up",
+    "question": "Explain that in simpler terms.",
+    "expected_route": "market",
+    "required_figures": [],
+    "fixture": "clean",
+    "local_market": true,
+    "conversation": "market",
+    "prior": true
+  }
+]
