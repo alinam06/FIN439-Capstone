@@ -1,0 +1,81 @@
+{
+  "schema": "boilerportfolio-locked-result-v1",
+  "prediction": {
+    "schema": "boilerportfolio-locked-prediction-v1",
+    "locked_at_utc": "2026-12-08T14:41:56.405720+00:00",
+    "case_version": "217ea9540379e0b5a92dc6c2187dbefbcae36ad195e5b41a42ea34f10567ff98",
+    "engine_sha256": "0b6ab99bf0159914fcdb9d605feb5a4bc18528ddd6f94d7139bd60b1715a1d47",
+    "ai_off_attested": true,
+    "prediction": {
+      "field": "terminal_growth",
+      "definition": "Long-run growth",
+      "unit": "% annual",
+      "old": 3.0,
+      "new": 5.0,
+      "metric": "intrinsic",
+      "metric_unit": "USD/share",
+      "direction": "Increase",
+      "magnitude": 25.0,
+      "rationale": "Increasing Netflix's perpetual growth rate from 3% to 5% raises its intrinsic share value by roughly $25 because perpetual valuation models discount future cash flows by the spread between the discount rate and the growth rate. Narrowing that gap compresses the denominator, causing the present value of distant future cash flows to expand exponentially rather than linearly. Financially, a 3% rate assumes Netflix merely keeps pace with inflation and mature economic growth, whereas a 5% rate implies stable competitiveness that is driven by pricing power and high-margin ad revenue. This lets it outpace the broader economy. Since debt obligations stay fixed while business value surges, all of that incremental value accrues directly to shareholders.",
+      "decision": "Even with a 3% to 5% perpetual growth boost, the investment outcome remains a pass ($0 approved) because the stock is still overvalued relative to the $86.12 reference close. Applying that ~$25 valuation lift to your $50.05 base intrinsic value raises fair value to roughly $75.05. While this cuts the implied downside significantly—from -41.89% to roughly -12.9%, the shares still trade above intrinsic value with zero margin of safety, meaning the $250.0K proposed buy would still be rejected under our current framework."
+    },
+    "sha256": "84af460aa12ff7464d6c46f3cb87d08c573f560c2831a398358fca4517a810e0"
+  },
+  "commitment": {
+    "commit": "9262451f8ac42e0fd413d76d2864351975074acd",
+    "branch": "main",
+    "github_tip": "9262451f8ac42e0fd413d76d2864351975074acd",
+    "verified_at_utc": "2026-12-08T14:53:01.381459+00:00"
+  },
+  "run_at_utc": "2026-12-08T14:53:01.382462+00:00",
+  "before": {
+    "price": 86.12,
+    "intrinsic": 50.045227060926926,
+    "upside_pp": -41.88896068169191,
+    "buy_usd": 250000.0,
+    "incremental_loss_usd": 183613.40033698693,
+    "eligible_pp": 0.0,
+    "cleared_pp": 0.0,
+    "valuation_passes": false,
+    "failed_limits": [
+      "Incremental structural stress loss budget"
+    ],
+    "open_requirements": [
+      "Analyst mandate and valuation threshold approval pending",
+      "Issuer look-through and eligible instrument evidence pending",
+      "Eligible assets for the 5% liquidity reserve and execution evidence pending",
+      "Standalone transaction boundary and annual overlay risk review pending"
+    ],
+    "investment_action": "Do not initiate a position",
+    "system_use": "Defer pending independent verification"
+  },
+  "after": {
+    "price": 86.12,
+    "intrinsic": 60.84828962325986,
+    "upside_pp": -29.344763558685727,
+    "buy_usd": 250000.0,
+    "incremental_loss_usd": 183613.40033698693,
+    "eligible_pp": 0.0,
+    "cleared_pp": 0.0,
+    "valuation_passes": false,
+    "failed_limits": [
+      "Incremental structural stress loss budget"
+    ],
+    "open_requirements": [
+      "Analyst mandate and valuation threshold approval pending",
+      "Issuer look-through and eligible instrument evidence pending",
+      "Eligible assets for the 5% liquidity reserve and execution evidence pending",
+      "Standalone transaction boundary and annual overlay risk review pending"
+    ],
+    "investment_action": "Do not initiate a position",
+    "system_use": "Defer pending independent verification"
+  },
+  "comparison": {
+    "direction": "Increase",
+    "direction_matches": true,
+    "signed_delta": 10.803062562332933,
+    "absolute_magnitude": 10.803062562332933,
+    "magnitude_error": -14.196937437667067,
+    "unit": "USD/share"
+  }
+}
