@@ -1,0 +1,74 @@
+# BoilerPortfolio | Validation and AI-use record
+
+**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application and recommended validation and decision-support improvements. Purdue GenAI Studio supplied integrated financial research and valuation challenges using `gpt-oss:120b`.
+
+**Accountability and purpose.** I own the financial analysis, independent prediction, AI correction, and committee recommendations. This project is for education and does not constitute investment advice.
+
+**Frozen application:** `5f03328` · **Decision case:** January 23, 2026 post-filing retrospective.
+
+## Load-bearing AI and controls
+
+[`src/ai_review.py::request_challenge`](../src/ai_review.py#L486) gives the Purdue model an analyst question, a case version, approved filing excerpts, forecast assumptions, portfolio constraints and calculated results, and relevant same-case context. It returns a source-linked qualitative challenge, its potential decision effect, and an independent check. For supported scenarios it can suggest bounded changes. This component tests whether the disclosures support the economic reasoning behind the valuation. The financial engines determine value, funded risk, and eligibility.
+
+The response checks require a valid structure, approved references, and a matching case. [Numerical verification](../src/numeric_evidence.py) checks the named metric, source, units, and declared precision. The application withholds unverified interpretations while preserving available calculations. Scenarios remain previews unless explicitly approved after analyst verification. Neither the model nor a passed check can authorize an investment. The [Copilot validation report](copilot_reliability_validation.md) documents recovery, case isolation, and manual fallback.
+
+## Reuse and checkpoints
+
+| Checkpoint | Financial change and evidence |
+|---|---|
+| `8796157`, December 5 | Preserved Project 1’s Netflix discounted cash flow, financial statements and bridges from `28ddb59`, and Project 2’s long-only allocation and portfolio risk methods from `7c8cbb7`. Recorded original known answers before integration. [Starting results](../outputs/stage2-baseline.md) · [Reuse map](reuse-and-repair.md) |
+| `53c69cb`, December 5 | Carried dated per-share values into funded portfolio repricing. Added an explicit operating-cash deduction and funded the purchase and two-sided fees from the same sale. Tested the bridge, post-cost weights, and independent stress reconciliation. [Executed integration checks](../outputs/stage2-validation.md) |
+| `5f03328`, December 7 | Unified Copilot’s read-only financial tools, validated scenario inputs, and protected calculated results during AI failures. The frozen financial baseline reconciled and all 81 tests passed. [Reliability validation](copilot_reliability_validation.md) |
+
+## Financial data integrity
+
+- **SEC EDGAR.** Netflix’s FY2025 Form 10-K, accession `0001065280-26-000034`, was accepted January 23, 2026 at **16:06:33 ET**. The December 5, 2026 **20:24:50 UTC** Company Facts retrieval matched revenue of **$45,183.036 million**, operating income of **$13,326.603 million**, year-end cash and equivalents of **$9,033.681 million**, and operating cash flow of **$10,149.273 million**. The filing’s USD thousands and the API’s USD are converted to USD millions. The **$86.12** January 23 **16:00 ET** regular close is in USD per post-split common share and precedes the filing. Equity value uses a diluted-share proxy. [Filing detail](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/0001065280-26-000034-index.htm) · [Reconciliation and source conventions](../data/sources-and-assumptions.md)
+- **Alpha Vantage.** The separate monthly cache audit covered **294 NFLX**, **221 VT**, and **292 LQD** completed observations through November 30, 2026. Retrievals were December 5 at **20:22:48**, **20:23:33**, and **20:23:39 UTC**, respectively. Return calculations use adjusted closes and do not add distributions again. The later vintage may incorporate historical adjustments and does not establish January availability or a live quote. Private snapshots stay outside the repository and January decision. [Executed cache audit](../outputs/stage3-validation.md#student-executed-live-retrieval-and-local-cache-audit--december-5-2026)
+- **Evidence classes.** Filed statements and dated prices are observations. The standalone transaction boundary, discount rate, terminal economics, reserve, shocks, and mandate are assumptions. Intrinsic values, funded losses, and eligibility are model outputs. AI readings of disclosures are interpretations subject to independent review. [Claim-to-evidence map](evidence-graph.md)
+
+## Executed financial checks
+
+| Test | Expected behavior | Actual result and outcome |
+|---|---|---|
+| Original valuation and equity bridge | Reproduce the known answers, tie financial statements, and deduct $5 billion of operating cash only from equity value. Record the Brazil deposit once. | **Pass.** Original all-cash base **$51.20** falls to **$50.05**, about **$1.16** per share, with enterprise value unchanged. The **$700 million** deposit is modeled in 2026 only. [Known-answer tests](../tests/test_finance.py) · [Bridge results](../outputs/stage2-validation.md) |
+| Classroom benchmark, funding and stress | Reproduce the inherited 60/40 example. Sale proceeds must cover purchase and turnover fees, and the loss must reconcile to post-stress NAV. | **Pass.** Classroom reference reproduced **6.65%** net return and **10.46%** volatility. The sale of **$250,500.50** covers the **$250,000** purchase and **$500.50** in fees. Reference and proposed losses were **$300,000** and **$483,613.40**, a difference of **$183,613.40**. These classroom annual metrics do not estimate forward Netflix risk or return. [Funding and stress tests](../tests/test_finance.py) · [Frozen results](../outputs/stage4-validation.md) |
+| Sensitivity, constraints and reversal | Valid local sensitivities should respond in the expected direction. Reject invalid terminal assumptions and fail closed where no supported reversal exists. | **Pass.** The known-answer grid increased value with higher growth and reduced value with higher WACC. The **15%** hurdle requires about **$99.04** of value at the quote, above the **$69.16** ceiling of the tested growth-shift range. With the base value fixed, **$43.51** is the highest qualifying whole-cent quote. The modeled purchase cap is about **$136,156**, constrained by the **$100,000** additional stress-loss budget. Neither threshold grants authorization. [Decision-tool tests](../tests/test_decision_tools.py) · [Reversal evidence](advanced-decision-validation.md) |
+| Cross-component failure and independent veto | Reject incompatible shared inputs before using issuer values. A favorable issuer signal must not override portfolio constraints. | **Pass.** A pre-split basis and a tenfold reference-price error were blocked. A synthetic issuer uplift changed portfolio stress P&L as expected, while separate binding limits still blocked eligibility and clearance remained zero. [Interface audit](interface-audit.md) · [Integration tests](../tests/test_finance.py) |
+| Invalid inputs and API failure recovery | Reject unfunded purchases and invalid scenarios. Failed requests should preserve a valid cache or calculated result and never apply an unauthorized scenario. | **Pass in automated fixtures.** Invalid trades and scenarios were rejected. Mocked timeout, rate limit, malformed responses, and failed data refresh exercised recovery and preservation. [Data adapter tests](../tests/test_research_data.py) · [AI transport tests](../tests/test_ai_review.py) · [Copilot recovery tests](../tests/test_copilot_reliability.py) |
+
+## Official Locked Changed-Input Record
+
+The [unchanged AI-off prediction](locked-changed-input.json) records a lock at **14:41:56 UTC on December 8, 2026**. GitHub prediction commit [`9262451f8ac42e0fd413d76d2864351975074acd`](https://github.com/alinam06/FIN439-Capstone/commit/9262451f8ac42e0fd413d76d2864351975074acd) was timestamped **14:46:48 UTC**. The [executed result](locked-changed-input-result.json) records GitHub verification at **14:53:01.381459 UTC** and execution at **14:53:01.382462 UTC**. The embedded prediction matches the committed record. The result was committed afterward in `0f354bc`.
+
+| Item | Independent prediction and executed result |
+|---|---|
+| Single input | Long-run growth increased from **3% to 5% annually**. |
+| Expected | I predicted **+$25 per share** from a narrower discount spread and expected no investment authorization. |
+| Actual | Value rose from **$50.05 to $60.85**, an increase of **$10.80 per share**. I overestimated the magnitude by **$14.20**. |
+| Decision effect | Direction and decision matched. The $86.12 reference close still exceeded intrinsic value. The additional structural stress loss remained **$183,613.40**, and authorization stayed **$0**. |
+
+At **9% WACC**, the terminal discount spread narrowed from **6% to 4%**. The model also funds terminal growth through reinvestment equal to growth divided by terminal ROIC. At a fixed **15% ROIC**, reinvestment rose from **20% to 33.3%** of after-tax operating profit. Terminal free cash flow fell about **15%** despite higher terminal operating profit, partially offsetting the narrower spread. The forecast-period cash flows and equity bridge were unchanged. This explains why the actual increase was smaller than expected. [DCF method](../src/valuation.py#L161)
+
+## Independent AI challenge and correction
+
+On December 7, 2026 at **9:29:10 p.m. EST**, Purdue’s `gpt-oss:120b` argued that faster content amortization and continued subscriber growth could raise Netflix’s intrinsic value. The response passed the automated checks. At **9:46:24 p.m. EST**, I marked it **corrected** after checking the FY2025 filing. Netflix already accelerates amortization and expects, on average, to amortize over 90% of a content asset within four years of its first availability. Certain cash payments precede expense recognition.
+
+My correction distinguished the timing of reported expense from the timing of actual cash payments. Faster recognition alone generates no incremental cash flow. Higher value would require evidence of improved cash economics, such as higher receipts or lower cash costs. The automated checks did not identify the reasoning weakness. I changed the interpretation and left the **$50.05** base value and **$0** authorization intact. The original question and response, source verification, exact timestamps, and my verbatim correction are in the [independent AI review](independent-ai-review.md).
+
+## AI reliability and robustness
+
+- **Automated suite:** 81 tests passed. This covers known answers and controls, including safeguards exercised with synthetic inputs.
+- **Mocked Copilot benchmark:** **18/40 → 31/40** strict passes using the same 40 questions, fixtures, and scoring.
+- **Genuine live Purdue benchmark:** **4/15** strict passes on December 7 using `gpt-oss:120b`. All **15/15** turns preserved the active financial case.
+
+Nine live turns failed numerical or financial guards. Their submitted structured values matched the deterministic metrics. Seven supplied exact values with fewer declared decimal places, one declared excessive precision, and one attached the correct capex amount to the wrong internal source ID. Correct figures did not guarantee sound interpretation. Some withheld replies misstated the price comparison or issuer cap. In the base-case WACC turn, an accepted interpretation said the recalculated value was unavailable, while the deterministic preview showed **$60.53**. Calculated figures remained available on rejected turns, although some required opening the full results. These outcomes support supervised use and review of the prose against the actual calculations. [Benchmark method and mocked evidence](copilot_reliability_validation.md)
+
+## Independent README-only cold run — pending
+
+A classmate will receive the repository and [README](../README.md) and attempt a fresh clone, dependency installation, tests, CLI baseline, and Streamlit launch without coaching, private datasets, or API credentials. Afterward, insert the reviewer identifier and date, repository commit, operating system, Python version, exact commands, elapsed time, first failure or no failure, any resolution, and the visible output location. Record whether both recommendations and the material baseline figures reconcile. Existing automated results do not count as independent cold-run evidence.
+
+## Limitations and recommendation
+
+**Authorize $0 for Netflix. Revise before formal system approval, with supervised research permitted.** The standalone valuation depends on forecast cash flows, the operating-cash allowance, discount and terminal assumptions, and transaction exclusions. January information cannot establish present conditions. Later research does not establish forward Netflix covariance, expected return, or portfolio liquidity. The committee would need dated holdings and issuer look-through, eligible instruments, reserve assets, executable prices and costs, and an approved mandate. A public Streamlit deployment can present the frozen analysis without credentials. Live Purdue use and private market research require configured, authorized access.
+
+For formal approval, require a successful independent cold run, agreement on intended use and material assumptions, and a review procedure for AI claims, source timing, and changes to the case. For a new investment, require the valuation and funded loss thresholds to pass together and execution evidence to be complete. The committee retains responsibility for both decisions. [Decision memo](decision-memo.md) · [Failure budget](failure-budget.md)
