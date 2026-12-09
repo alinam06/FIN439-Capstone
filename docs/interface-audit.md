@@ -8,7 +8,7 @@
 | Frequency and signs | Instantaneous repricing for the funded overlay, annual decimals for classroom return and risk | Positive P&L means gain. Costs lower NAV and are funded by the sale. | DCF gap misreported as expected return or trading fee omitted | Independent P&L validation and separate display |
 | Weights and approvals | Fully funded long-only reference and post-cost candidate | Weight sum and funding sufficiency enforced. Modeled and cleared weights shown separately. | Unfunded or unauthorized position | Valuation, policy and evidence screens. Analyst owns assumptions and committee owns clearance. |
 
-Executed shared-input checks reject a wrong share basis and a ten-times close, and reject mismatched identity, timestamps, versions and calculation status. The app-script check verified that an invalid funding request removes the previous result. The synthetic propagation test checks the valuation-to-P&L link on a controlled test fixture. The designated experiment still requires the student's pre-run GitHub lock. A GenAI contradiction probe, independent verification, and a disposition for studio evidence remain pending.
+Executed shared-input checks reject a wrong share basis and a ten-times close, and reject mismatched identity, timestamps, versions and calculation status. The app-script check verified that an invalid funding request removes the previous result. The synthetic propagation test checks the valuation-to-P&L link on a controlled test fixture. This checkpoint preceded the designated experiment and the live AI review. I later committed the AI-off prediction before executing the designated test. [Locked prediction](locked-changed-input.json) · [Executed result](locked-changed-input-result.json)
 
 ## Stage 3 interface additions
 
@@ -19,4 +19,4 @@ Executed shared-input checks reject a wrong share basis and a ten-times close, a
 | Analyst to financial engine | Current valid scenario, accepted and verified, then explicitly executed | Only approved structural WACC uplift or forecast revenue-growth reduction runs | Unreviewed model or portfolio change | Check action, source verification, selected policy and limits. Preserve the original text and record scenario outcome. |
 | Review to system use | Open current or inherited issue blocks completed review | Manual or Purdue record with factual review required; approval remains unsaved human judgment | False readiness | Fresh case review after financial adjustment. Treat any valid unresolved finding as material pending disposition. |
 
-Mocked Purdue transport and synthetic manual workflow checks are executed. A real contradiction probe and student disposition are pending.
+Mocked Purdue transport and synthetic manual workflow checks are executed. Those checks used fixtures. I later reviewed a genuine Purdue valuation challenge against the filing and recorded my correction separately. [Independent AI review](independent-ai-review.md)

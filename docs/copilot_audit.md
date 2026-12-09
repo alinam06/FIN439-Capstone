@@ -20,11 +20,11 @@ Ordinary answers use the frozen packet and selected filing comparatives. Market 
 
 ## 5. Tool selection
 
-There are four allowlisted tools and a separate set of ordinary workflows. Risk sizing and reverse valuation exist in the decision UI but are unavailable to Copilot. The valuation tool omits the separate severe value and highest qualifying whole-cent quote. Strict research may choose one model-requested tool, and any second request must be an answer. [Tool list and valuation output](../src/financial_tools.py#L7) · [Strict optional tool path](../src/ai_review.py#L471) · [Existing sizing and reversal](../src/decision_tools.py#L17)
+There are four allowlisted tools and a separate set of ordinary workflows. Risk sizing and reverse valuation exist in the decision UI but are unavailable to Copilot. The valuation tool omits the separate severe value and highest qualifying whole-cent quote. Strict research may choose one model-requested tool, and any second request must be an answer. [Tool list and valuation output](https://github.com/alinam06/FIN439-Capstone/blob/9a22cf6220303662195c991a267bec070b18a90c/src/financial_tools.py#L7) · [Strict optional tool path](../src/ai_review.py#L471) · [Existing sizing and reversal](../src/decision_tools.py#L17)
 
 ## 6. Parameter construction
 
-For scenario research the model proposes the driver, delta, and unit without a deterministic comparison to the user's wording. The strict path only supports two structural adjustments and does not normalize an explicit basis-point value or distinguish base from structural requests. A permitted but different scenario can pass. Out-of-bound values are guarded, but the reason is usually available only in the audit view. [Scenario contract](../src/integration.py#L21) · [Tool invocation](../src/financial_tools.py#L15) · [Final adjustment binding](../src/ai_review.py#L605)
+For scenario research the model proposes the driver, delta, and unit without a deterministic comparison to the user's wording. The strict path only supports two structural adjustments and does not normalize an explicit basis-point value or distinguish base from structural requests. A permitted but different scenario can pass. Out-of-bound values are guarded, but the reason is usually available only in the audit view. [Scenario contract](../src/integration.py#L21) · [Tool invocation](https://github.com/alinam06/FIN439-Capstone/blob/9a22cf6220303662195c991a267bec070b18a90c/src/financial_tools.py#L15) · [Final adjustment binding](../src/ai_review.py#L605)
 
 ## 7. Purdue request
 

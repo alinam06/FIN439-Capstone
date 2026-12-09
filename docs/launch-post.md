@@ -1,8 +1,8 @@
 # Launching BoilerPortfolio — AI Investment Intelligence
 
-**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex helped implement, debug, test, and document the application. Claude evaluated the product and recommended improvements to validation and decision support. Purdue GenAI Studio’s `gpt-oss:120b` powered the integrated Research Copilot and valuation challenges.
+**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application, recommended validation improvements, and provided a separate Netflix valuation challenge. Purdue GenAI Studio supplied integrated financial research and valuation challenges using `gpt-oss:120b`.
 
-**Ownership and purpose.** The financial judgments and recommendations are my own. BoilerPortfolio is an educational project and does not constitute investment advice.
+**Ownership and purpose.** I am responsible for the financial judgments and recommendations. BoilerPortfolio is an educational project and does not constitute investment advice.
 
 ## From valuing a company to making a portfolio decision
 
@@ -24,12 +24,12 @@ In one challenge, the Copilot suggested that faster content amortization could l
 
 ## What testing changed about my own judgment
 
-I reused my corporate valuation and investment management projects, reconciled filing facts to SEC EDGAR, and kept later Alpha Vantage market history outside the January decision. **81 automated tests passed**, including checks of the valuation bridge, trade funding, and shared inputs. The scenario tools let me see which assumptions move the answer and which limits still bind. [Reuse and repair](reuse-and-repair.md) · [Financial validation](advanced-decision-validation.md)
+I reused my corporate valuation and investment management projects with Codex’s help. The source reconciliation matched the frozen filing inputs to SEC EDGAR, and later Alpha Vantage market history stayed outside the January decision. Codex ran the frozen suite, and **81 automated tests passed**, including checks of the valuation bridge, trade funding, and shared inputs. The scenario tools let me see which assumptions move the answer and which limits still bind. [Reuse and repair](reuse-and-repair.md) · [Financial validation](advanced-decision-validation.md)
 
 Before the official changed-input test, I independently predicted a **$25** per-share increase from raising terminal growth from **3% to 5%** and committed that prediction before running it. Value rose **$10.80**, to **$60.85**. I had emphasized the narrower discount spread and underestimated the reinvestment needed to sustain faster growth. At the same terminal return on capital, the modeled reinvestment share rose from **20% to 33.3%**. I got the direction and investment decision right, but the size of the change was worth investigating. [Locked prediction](locked-changed-input.json) · [Executed result](locked-changed-input-result.json)
 
 ## Explore BoilerPortfolio
 
-The public demo presents the frozen financial analysis. Live AI and private market research require authorized API access. Netflix is the implemented company case. I would improve live AI reliability and complete the independent README-only cold run before seeking formal decision-use approval. Broader company coverage and forward-looking portfolio risk and return are future work. For now, I recommend supervised analytical use, with the committee responsible for both the investment and system-use decisions.
+The public demo presents the frozen financial analysis. Live AI and private market research require authorized API access. Netflix is the implemented company case. I would improve live AI reliability and complete the independent README-only cold run before seeking formal decision-use approval. Broader company coverage and forward-looking portfolio risk and return are future work. For now, I recommend revision before formal approval, with supervised research and scenario analysis permitted. The committee retains both decisions.
 
 [Open the Streamlit demo](https://boilerportfolio-capstone.streamlit.app/) · [Explore the GitHub repository](https://github.com/alinam06/FIN439-Capstone)

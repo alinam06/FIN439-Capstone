@@ -1,10 +1,24 @@
 # BoilerPortfolio | Validation and AI-use record
 
-**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application and recommended validation and decision-support improvements. Purdue GenAI Studio supplied integrated financial research and valuation challenges using `gpt-oss:120b`.
+**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application, recommended validation improvements, and provided a separate Netflix valuation challenge. Purdue GenAI Studio supplied integrated financial research and valuation challenges using `gpt-oss:120b`.
 
-**Accountability and purpose.** I own the financial analysis, independent prediction, AI correction, and committee recommendations. This project is for education and does not constitute investment advice.
+**Ownership and purpose.** I am responsible for the financial judgments and recommendations. BoilerPortfolio is an educational project and does not constitute investment advice.
 
 **Frozen application:** `5f03328` · **Decision case:** January 23, 2026 post-filing retrospective.
+
+## Material AI interaction record
+
+[Detailed interaction and disposition ledger](ai-interaction-ledger.md)
+
+| Tool | Exposed model and interaction date | Contribution and disposition |
+|---|---|---|
+| ChatGPT | I reported using “ChatGPT 6.2 Sol.” Historical interaction dates and model labels by use are unconfirmed. | I used it for planning, financial explanations, prompt development, and writing assistance. The record does not identify which individual suggestions I kept or revised. |
+| Codex | The interface displays GPT-6.2-Sol for the December 9, 2026 documentation correction. Historical model labels and interaction dates by use are unconfirmed. | Codex assisted with implementation, debugging, documentation, and testing, including execution of the documented automated suite. This interaction updates documentation only. |
+| Claude | Historical model label and interaction dates are unconfirmed. | Claude evaluated the application and recommended validation and decision-support improvements. The record does not identify which individual suggestions I adopted. |
+| Purdue GenAI Studio | `gpt-oss:120b`. The valuation challenge response was recorded December 7, 2026 at 9:29:10 p.m. EST. | I corrected the content amortization reasoning at 9:46:24 p.m. EST. I made no model change from this response. [Independent AI review](independent-ai-review.md) |
+| Claude | Claude Sonnet 5.5 Medium, December 9, 2026, approximately 10:15 a.m. EST. | Separate valuation challenge. The full response is preserved. My approval of the proposed dispositions remains pending. [Side-by-side draft](independent-ai-comparison.md) |
+
+My independent AI-off prediction and my filing-based correction are documented separately. A Purdue–Claude comparison draft identifies verified claims and proposed dispositions. The complete Claude response is preserved. My approval remains pending. [Independent AI comparison](independent-ai-comparison.md) The Purdue benchmark and the documented accounting correction serve different validation purposes.
 
 ## Load-bearing AI and controls
 
@@ -57,13 +71,20 @@ My correction distinguished the timing of reported expense from the timing of ac
 
 ## AI reliability and robustness
 
-- **Automated suite:** 81 tests passed. This covers known answers and controls, including safeguards exercised with synthetic inputs.
+- **Automated suite:** Codex ran the frozen suite, and 81 tests passed. This covers known answers and controls, including safeguards exercised with synthetic inputs.
 - **Mocked Copilot benchmark:** **18/40 → 31/40** strict passes using the same 40 questions, fixtures, and scoring.
 - **Genuine live Purdue benchmark:** **4/15** strict passes on December 7 using `gpt-oss:120b`. All **15/15** turns preserved the active financial case.
 
 Nine live turns failed numerical or financial guards. Their submitted structured values matched the deterministic metrics. Seven supplied exact values with fewer declared decimal places, one declared excessive precision, and one attached the correct capex amount to the wrong internal source ID. Correct figures did not guarantee sound interpretation. Some withheld replies misstated the price comparison or issuer cap. In the base-case WACC turn, an accepted interpretation said the recalculated value was unavailable, while the deterministic preview showed **$60.53**. Calculated figures remained available on rejected turns, although some required opening the full results. These outcomes support supervised use and review of the prose against the actual calculations. [Benchmark method and mocked evidence](copilot_reliability_validation.md)
 
 ## Independent README-only cold run — pending
+
+| Evidence to record | Status |
+|---|---|
+| Reviewer identifier, date, exact commit, operating system and Python version | Pending |
+| Exact commands, elapsed time, first failure or no failure, assistance and resolution | Pending |
+| Test count and result, Streamlit launch status and visible baseline figures and recommendations | Pending |
+| Screenshots or equivalent reviewer records and unresolved limitations | Pending |
 
 A classmate will receive the repository and [README](../README.md) and attempt a fresh clone, dependency installation, tests, CLI baseline, and Streamlit launch without coaching, private datasets, or API credentials. Afterward, insert the reviewer identifier and date, repository commit, operating system, Python version, exact commands, elapsed time, first failure or no failure, any resolution, and the visible output location. Record whether both recommendations and the material baseline figures reconcile. Existing automated results do not count as independent cold-run evidence.
 
@@ -72,3 +93,19 @@ A classmate will receive the repository and [README](../README.md) and attempt a
 **Authorize $0 for Netflix. Revise before formal system approval, with supervised research permitted.** The standalone valuation depends on forecast cash flows, the operating-cash allowance, discount and terminal assumptions, and transaction exclusions. January information cannot establish present conditions. Later research does not establish forward Netflix covariance, expected return, or portfolio liquidity. The committee would need dated holdings and issuer look-through, eligible instruments, reserve assets, executable prices and costs, and an approved mandate. A public Streamlit deployment can present the frozen analysis without credentials. Live Purdue use and private market research require configured, authorized access.
 
 For formal approval, require a successful independent cold run, agreement on intended use and material assumptions, and a review procedure for AI claims, source timing, and changes to the case. For a new investment, require the valuation and funded loss thresholds to pass together and execution evidence to be complete. The committee retains responsibility for both decisions. [Decision memo](decision-memo.md) · [Failure budget](failure-budget.md)
+
+Earlier checkpoint reports preserve status and ownership wording as recorded at the time. This record governs current submission status. Application-level eligibility and review status describe current case checks. My committee recommendation separately permits supervised analysis while requiring revision before formal approval. [Submission and rubric crosswalk](submission-manifest.md)
+
+### Frozen January calculation trace
+
+| Finding | Input and calculation | Executed evidence |
+|---|---|---|
+| $86.12 reference and $40.97 / $50.05 / $59.17 / $14.41 intrinsic estimates | January regular-session close and post-filing case from the integration packet. FY2025 opening statements and scenario inputs feed projected FCFF, terminal reinvestment and the post-split cash/debt/share bridge. | [Source ledger](../data/sources-and-assumptions.md) · [Valuation implementation](../src/valuation.py) · [January output](../outputs/stage4-validation.md) |
+| 41.89% downside and 15% hurdle | Unrounded base value divided by $86.12 minus one. Required value is $86.12 × 1.15 = $99.038. The maximum qualifying whole-cent price is $43.51. | [Executed reversal checks](advanced-decision-validation.md) |
+| $250,000 purchase, $250,500.50 sale and $500.50 cost | Five percent of initial NAV funded from global equities. The sale funds the purchase and both sides of turnover. | [Portfolio engine](../src/portfolio.py) · [January output](../outputs/stage4-validation.md) |
+| $300,000 baseline, $483,613.40 proposed, $183,613.40 added loss | Frozen sleeve shocks and the $14.41 issuer mark enter the same funded repricing model. Against $100,000 of permitted incremental loss, the shortfall is $83,613.40. Maximum modeled risk-compatible purchase is approximately $136,156. | [Portfolio interface](../src/integration.py) · [Sizing and stress check](advanced-decision-validation.md) |
+| $0 authorization | Valuation and incremental stress both fail. Mandate, look-through, liquidity, execution and transaction scope also remain open. | [Decision memo](decision-memo.md) · [January output](../outputs/stage4-validation.md) |
+
+The default screen’s **Defer pending verification** is a case-level review status. **Pending committee judgment** can appear after applicable AI findings are reviewed. Neither is committee approval. My system-use request remains revision before formal approval with supervised research and scenario analysis permitted.
+
+The Purdue–Claude comparison evidence serves a different purpose from the authenticated multi-model benchmark. The Claude turn occurred December 9. Its hurdle and terminal reinvestment observations reconcile, while the reported stress-budget overage needed correction and the cash exclusion is an economic assumption. The complete response is preserved, including the overage error. The proposed dispositions await my review. [Independent comparison](independent-ai-comparison.md)
