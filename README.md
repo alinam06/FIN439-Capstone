@@ -1,8 +1,10 @@
 # BoilerPortfolio — AI Investment Intelligence
 
-**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application and recommended improvements to validation and decision support. Purdue GenAI Studio powered integrated financial research and valuation challenges with `gpt-oss:120b`.
+**AI use.** I used ChatGPT for project planning, financial explanations, prompt development, and writing assistance. Codex assisted with implementation, debugging, testing, and documentation. Claude evaluated the application, recommended validation improvements, and provided a separate Netflix valuation challenge. Purdue GenAI Studio supplied integrated financial research and valuation challenges using `gpt-oss:120b`.
 
-**Ownership and purpose.** The financial judgments and recommendations are my own. This project is for education and does not constitute investment advice.
+**Ownership and purpose.** I am responsible for the financial judgments and recommendations. BoilerPortfolio is an educational project and does not constitute investment advice.
+
+[Capstone submission manifest](manifest.md)
 
 ## Overview
 
@@ -100,9 +102,13 @@ If a python.org macOS installation lacks certificates, run **Install Certificate
 
 ## Validation and submission evidence
 
+I designed the fictional portfolio case to evaluate a funded Netflix investment. The mandate is illustrative, and its stress-loss budget covers additional instantaneous loss from the trade. Annual loss tolerance and portfolio suitability remain unresolved. [Source ledger and proposed rationale](data/sources-and-assumptions.md)
+
+[Decision memo](docs/decision-memo.md) · [Validation and AI-use record](docs/validation-and-ai-use.md) · [Independent AI comparison draft](docs/independent-ai-comparison.md) · [Launch post](docs/launch-post.md) · [Rubric crosswalk and remediation checklist](docs/submission-manifest.md)
+
 The load-bearing AI component is [`src/ai_review.py::request_challenge`](src/ai_review.py#L486). Its checks cover numerical claims, sources, case version, and scenario bounds. An analyst separately checks the interpretation and approves any scenario application.
 
-The frozen suite passed **81 tests**. The mocked Copilot benchmark improved from **18/40 to 31/40**. The genuine Purdue run passed **4/15** strict checks and preserved the active case on all 15 turns. The independent AI review and the official locked test are documented separately.
+Codex ran the frozen suite, which passed **81 tests**. The mocked Copilot benchmark improved from **18/40 to 31/40**. The genuine Purdue run passed **4/15** strict checks and preserved the active case on all 15 turns. The independent AI review and the official locked test are documented separately.
 
 - [Decision memo](docs/decision-memo.md) · [Validation and AI-use record](docs/validation-and-ai-use.md) · [Launch post](docs/launch-post.md)
 - [Independent AI correction](docs/independent-ai-review.md) · [Committed prediction](docs/locked-changed-input.json) · [Executed locked result](docs/locked-changed-input-result.json)
