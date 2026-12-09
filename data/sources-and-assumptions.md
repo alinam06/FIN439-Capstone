@@ -48,3 +48,38 @@ The bounded research scenario can increase structural WACC by 0.25–2 percentag
 The [Netflix FY2025 10-K](https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm), printed pages 39 and 41–42, supplies annual flow comparatives for FY2023–25 and comparative cash and debt balances for FY2024–25. The filing reports USD thousands and the presentation converts to USD millions. PP&E purchases are shown as a positive cash outflow. Content payments remain in operating cash flow. Year-end cash excludes restricted cash and short-term investments. Debt uses the sum of the two balance-sheet carrying amounts, excluding leases and content liabilities. No FY2023 balance-sheet values were imputed. The existing SEC cache reconciles the original four FY2025 facts. The added comparatives are filing transcriptions and do not feed the valuation or portfolio engine.
 
 Updated market answers use calculated historical reference and proposed portfolio metrics from the same adjusted-price analytics as the Market Research page. Their prompt may contain only those aggregates and source metadata after permission. The January packet retains its original market and filing boundary.
+
+## January mandate rationale — proposed for my approval
+
+I designed the fictional portfolio case for this capstone to examine whether a standalone Netflix valuation supports a funded investment. The amounts and limits below are illustrative design choices. The proposed rationales are for my review before submission.
+
+| Existing input | Proposed economic rationale and limitation |
+|---|---|
+| $5 million opening NAV and five years | NAV makes trade costs and loss capacity tangible in dollars. Five years provides a medium-term allocation horizon and parallels the explicit forecast period. Neither represents a client preference. |
+| 60% global equities and 40% investment-grade bonds | The equity sleeve supplies growth exposure and funds the proposed 5% Netflix purchase. Bonds diversify the reference allocation. The sleeves are policy exposures. They do not establish actual holdings or indirect Netflix exposure. |
+| 7% annual net objective | Use an aspirational comparison target after recurring expenses. The inherited 6.65% reference net return is classroom arithmetic. Neither rate establishes an empirically supported expected return or likely attainment. |
+| 8% direct issuer cap and 35% bond floor | Limit direct single-issuer concentration and preserve a fixed-income allocation after funding. The issuer cap does not capture exposure through pooled investments. |
+| 5% liquidity reserve | Preserve capacity to meet cash needs. There is no separately allocated cash sleeve or verified eligible instrument inventory, so the analysis cannot establish compliance. |
+| 15% valuation upside hurdle | Require a cushion against model and price uncertainty before pursuing a position. It is a decision screen and has no empirical calibration. |
+| 2% incremental stress budget ($100,000) | Cap additional instantaneous loss from the funded trade relative to the same shocked reference portfolio. This is not an annual portfolio loss limit, a maximum drawdown estimate, or evidence of suitability. |
+| 10 bp per side | Include both funded sale and purchase costs. The rate is illustrative and does not establish executable prices or account for all market impact. It is separate from recurring portfolio fees. |
+| Annual or material-breach rebalancing | Provide a periodic review and allow earlier action when a policy limit is materially breached. This convention does not imply an active trading model. |
+
+Annual risk tolerance, forward return and covariance, execution evidence, liquidity eligibility, look-through exposure, and final committee mandate approval remain unresolved.
+
+## Standalone DCF rationale and verification
+
+| Input | Provenance and interpretation |
+|---|---|
+| 9% WACC | An assumed discount rate for the operating cases. It represents the cost of financing risky cash flows and is a sensitivity driver. It is not an independently estimated market WACC. |
+| 3% terminal growth and 15% terminal ROIC | Illustrative mature growth and incremental return on capital. At these assumptions, 20% of terminal NOPAT is reinvested. Terminal cash flow rises only to the extent growth benefits exceed incremental investment needs. |
+| 21% operating tax | A model convention for normalized positive operating profits, rather than Netflix’s reported effective rate or a projection of country-specific cash taxes. |
+| Revenue and operating margin paths | Scenario assumptions start from reported FY2025 economics. Faster revenue growth and lower assumed operating expense relative to gross profit improve modeled margins. The low/base/high cases vary multiple drivers together. They do not isolate the contribution of each driver. |
+| Content additions and amortization | The forecast models additions, expense recognition and the change in content liabilities separately. Amortization is added back in FCFF and additions reduce it, with a liability adjustment for payment timing. Reconcile commitments against projected outflows before making any incremental deduction. |
+| $619 million Brazil normalization | Reported FY2025 EBIT remains unchanged in the source ledger. The engine removes the cumulative expense from the recurring cost ratio and shows normalized EBIT of $13,945.603 million. The normalization does not eliminate future tax or assessment risk. |
+| $700 million Brazil deposit | A separate model assumption for the expected 2026 cash timing. Forecast year one includes it in the increase in other assets and subtracts it once in FCFF. The equity bridge has no separate deposit deduction. This treatment does not assume a recovery. |
+| $5 billion operating cash exclusion | Assumes this amount of opening cash is needed to operate the business. The assumption reduces the equity bridge without changing projected FCFF. The minimum forecast cash check is separate. Validate the operating requirement and avoid double counting it through incremental operating investment. |
+| Post-split diluted-share proxy | Fiscal year-end common shares plus an annual dilutive-awards increment, on the post-2025 split scale. This is a transparent estimate rather than a filing-date fully diluted count. |
+| Standalone Warner Bros. exclusion | Excludes pending acquisition cash flows, financing and synergies. The $6 billion annual operating-case distribution assumption enters the financing and cash forecasts, and the FCFF test shows enterprise value is invariant to financing distributions. The assumption does not forecast buybacks during the disclosed pause. The severe case assumes zero distributions. |
+
+The official favorable growth change raised value from $50.05 to $60.85 and left authorization at $0. The low and structural values of $40.97 and $14.41 show downside across joint assumptions. The WACC/terminal growth grid and alternate cash bridge provide separate model checks. At $86.12, a 15% hurdle requires $99.038 in intrinsic value. The executed reverse DCF found that target outside the tested growth band, which topped out at $69.1587. At the unrounded base value the highest qualifying whole-cent price is $43.51. The approximately $136,156 funded purchase boundary addresses a different constraint, additional loss under stress. Passing one screen cannot clear the other or resolve implementation gaps. [Financial engine](../src/valuation.py) · [Reversal evidence](../docs/advanced-decision-validation.md) · [Locked result](../docs/locked-changed-input-result.json)
