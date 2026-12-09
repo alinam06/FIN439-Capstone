@@ -49,11 +49,11 @@ The [Netflix FY2025 10-K](https://www.sec.gov/Archives/edgar/data/1065280/000106
 
 Updated market answers use calculated historical reference and proposed portfolio metrics from the same adjusted-price analytics as the Market Research page. Their prompt may contain only those aggregates and source metadata after permission. The January packet retains its original market and filing boundary.
 
-## January mandate rationale — proposed for my approval
+## January mandate rationale
 
-I designed the fictional portfolio case for this capstone to examine whether a standalone Netflix valuation supports a funded investment. The amounts and limits below are illustrative design choices. The proposed rationales are for my review before submission.
+I designed the fictional portfolio case for this capstone to examine whether a standalone Netflix valuation supports a funded investment. The amounts and limits below are illustrative design choices.
 
-| Existing input | Proposed economic rationale and limitation |
+| Existing input | Economic rationale and limitation |
 |---|---|
 | $5 million opening NAV and five years | NAV makes trade costs and loss capacity tangible in dollars. Five years provides a medium-term allocation horizon and parallels the explicit forecast period. Neither represents a client preference. |
 | 60% global equities and 40% investment-grade bonds | The equity sleeve supplies growth exposure and funds the proposed 5% Netflix purchase. Bonds diversify the reference allocation. The sleeves are policy exposures. They do not establish actual holdings or indirect Netflix exposure. |
