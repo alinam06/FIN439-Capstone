@@ -4,13 +4,13 @@
 
 **Ownership and purpose.** I am responsible for the financial judgments and recommendations. BoilerPortfolio is an educational project and does not constitute investment advice.
 
-**To** Investment Committee · **From** Financial Analyst · **Date** December 8, 2026
+**To** Investment Committee · **From** Financial Analyst · **Date** December 10, 2026
 
 ## Recommendation
 
 **Investment — Do not initiate the proposed $250,000 Netflix position.** The January 23 reference close of $86.12 exceeds the $50.05 base value, implying 41.89% downside versus a 15% required upside. The proposed trade adds $183,613.40 of loss in the severe stress scenario, above the $100,000 limit. Authorize **$0**.
 
-**System use — Revise before approval for decision use.** Permit supervised research and scenario analysis, with an analyst checking material inputs, calculations, and AI interpretations. Defer formal approval until an independent reviewer reproduces the baseline from the README and the committee agrees on which outputs it will rely on.
+**System use — Revise before approval for decision use.** Permit supervised research and scenario analysis, with an analyst checking material inputs, calculations, and AI interpretations. The completed independent cold run supports reproducibility and usability. Formal approval still requires improvements to AI reliability, verification of unresolved financial assumptions, and committee agreement on intended use.
 
 ## Mandate and information boundary
 
@@ -34,4 +34,4 @@ In the official locked test, I predicted a **$25** increase from raising termina
 
 ## Committee request
 
-Maintain **zero direct authorization**. At the modeled base value, **$43.51** is the highest whole-cent price that meets the valuation hurdle. Approximately **$136,156** is the maximum purchase under the modeled portfolio limits, including funding and costs. Reopen only after both tests pass and the analyst verifies the mandate, issuer look-through, liquidity, execution price and costs, and transaction scope. Annual Netflix risk estimates remain unavailable. Limit system use to supervised analysis while independent cold-run evidence is pending. The committee owns both decisions.
+Maintain **zero direct authorization**. At the modeled base value, **$43.51** is the highest whole-cent price that meets the valuation hurdle. Approximately **$136,156** is the maximum purchase under the modeled portfolio limits, including funding and costs. Reopen only after both tests pass and the analyst verifies the mandate, issuer look-through, liquidity, execution price and costs, and transaction scope. Annual Netflix risk estimates remain unavailable. The completed [independent cold run](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md) supports reproducibility, but system use should remain limited to supervised analysis until the remaining limitations are addressed. The committee owns both decisions.
