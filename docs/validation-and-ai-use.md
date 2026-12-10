@@ -16,9 +16,9 @@
 | Codex | The interface displays GPT-6.2-Sol for the December 9, 2026 documentation correction. Historical model labels and interaction dates by use are unconfirmed. | Codex assisted with implementation, debugging, documentation, and testing, including execution of the documented automated suite. This interaction updates documentation only. |
 | Claude | Historical model label and interaction dates are unconfirmed. | Claude evaluated the application and recommended validation and decision-support improvements. The record does not identify which individual suggestions I adopted. |
 | Purdue GenAI Studio | `gpt-oss:120b`. The valuation challenge response was recorded December 7, 2026 at 9:29:10 p.m. EST. | I corrected the content amortization reasoning at 9:46:24 p.m. EST. I made no model change from this response. [Independent AI review](independent-ai-review.md) |
-| Claude | Claude Sonnet 5.5 Medium, December 9, 2026, approximately 10:15 a.m. EST. | Separate valuation challenge. The full response is preserved. My approval of the proposed dispositions remains pending. [Side-by-side draft](independent-ai-comparison.md) |
+| Claude | Claude Sonnet 5.5 Medium, December 9, 2026, approximately 10:15 a.m. EST. | Separate valuation challenge. The full response is preserved. [Side-by-side draft](independent-ai-comparison.md) |
 
-My independent AI-off prediction and my filing-based correction are documented separately. A Purdue–Claude comparison draft identifies verified claims and proposed dispositions. The complete Claude response is preserved. My approval remains pending. [Independent AI comparison](independent-ai-comparison.md) The Purdue benchmark and the documented accounting correction serve different validation purposes.
+My independent AI-off prediction and my filing-based correction are documented separately. A Purdue–Claude comparison draft identifies verified claims and proposed dispositions. The complete Claude response is preserved. [Independent AI comparison](independent-ai-comparison.md) The Purdue benchmark and the documented accounting correction serve different validation purposes.
 
 ## Load-bearing AI and controls
 
@@ -77,22 +77,38 @@ My correction distinguished the timing of reported expense from the timing of ac
 
 Nine live turns failed numerical or financial guards. Their submitted structured values matched the deterministic metrics. Seven supplied exact values with fewer declared decimal places, one declared excessive precision, and one attached the correct capex amount to the wrong internal source ID. Correct figures did not guarantee sound interpretation. Some withheld replies misstated the price comparison or issuer cap. In the base-case WACC turn, an accepted interpretation said the recalculated value was unavailable, while the deterministic preview showed **$60.53**. Calculated figures remained available on rejected turns, although some required opening the full results. These outcomes support supervised use and review of the prose against the actual calculations. [Benchmark method and mocked evidence](copilot_reliability_validation.md)
 
-## Independent README-only cold run — pending
+## Independent README-only cold run
 
-| Evidence to record | Status |
+On December 9, 2026, an independent classmate tested BoilerPortfolio using the GitHub README instructions without additional assistance from me.
+
+| Evidence | Recorded result |
 |---|---|
-| Reviewer identifier, date, exact commit, operating system and Python version | Pending |
-| Exact commands, elapsed time, first failure or no failure, assistance and resolution | Pending |
-| Test count and result, Streamlit launch status and visible baseline figures and recommendations | Pending |
-| Screenshots or equivalent reviewer records and unresolved limitations | Pending |
+| Reviewer | Independent classmate |
+| Date | December 9, 2026 |
+| Operating system | macOS |
+| Python version | 3.14.4 |
+| Repository version | Most recent published commit at the time of testing, as reported by the reviewer |
+| Start and finish | 5:55–5:59 |
+| Elapsed time | Approximately four minutes |
+| Commands attempted | 7 |
+| Dependency installation | Successful |
+| Automated tests | All tests reported passed |
+| Application launch | Successful |
+| Financial outputs | Investment recommendation, reference close, base intrinsic value, portfolio downside and investment reconsideration information |
+| Errors | None reported |
+| Additional assistance | None reported |
 
-A classmate will receive the repository and [README](../README.md) and attempt a fresh clone, dependency installation, tests, CLI baseline, and Streamlit launch without coaching, private datasets, or API credentials. Afterward, insert the reviewer identifier and date, repository commit, operating system, Python version, exact commands, elapsed time, first failure or no failure, any resolution, and the visible output location. Record whether both recommendations and the material baseline figures reconcile. Existing automated results do not count as independent cold-run evidence.
+The reviewer found the README clear and easy to follow but suggested including instructions for opening the terminal on different operating systems. I addressed this feedback by adding macOS, Windows and VS Code terminal instructions.
+
+The cold run supports application reproducibility and usability. The reviewer did not provide the exact commit hash, individual commands, test count or numerical financial outputs. Therefore, I do not claim independent verification of every financial result.
+
+[Independent cold-run record](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md)
 
 ## Limitations and recommendation
 
 **Authorize $0 for Netflix. Revise before formal system approval, with supervised research permitted.** The standalone valuation depends on forecast cash flows, the operating-cash allowance, discount and terminal assumptions, and transaction exclusions. January information cannot establish present conditions. Later research does not establish forward Netflix covariance, expected return, or portfolio liquidity. The committee would need dated holdings and issuer look-through, eligible instruments, reserve assets, executable prices and costs, and an approved mandate. A public Streamlit deployment can present the frozen analysis without credentials. Live Purdue use and private market research require configured, authorized access.
 
-For formal approval, require a successful independent cold run, agreement on intended use and material assumptions, and a review procedure for AI claims, source timing, and changes to the case. For a new investment, require the valuation and funded loss thresholds to pass together and execution evidence to be complete. The committee retains responsibility for both decisions. [Decision memo](decision-memo.md) · [Failure budget](failure-budget.md)
+The completed independent cold run supports reproducibility and usability. For formal approval, I would still require agreement on intended use and material assumptions, further AI reliability improvements, and a review procedure for AI claims, source timing, and changes to the case. For a new investment, require the valuation and funded loss thresholds to pass together and execution evidence to be complete. The committee retains responsibility for both decisions. [Decision memo](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/decision-memo.md) · [Failure budget](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/failure-budget.md)
 
 Earlier checkpoint reports preserve status and ownership wording as recorded at the time. This record governs current submission status. Application-level eligibility and review status describe current case checks. My committee recommendation separately permits supervised analysis while requiring revision before formal approval. [Submission and rubric crosswalk](submission-manifest.md)
 
