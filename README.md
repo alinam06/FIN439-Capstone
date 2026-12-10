@@ -18,6 +18,18 @@ Netflix is the implemented company case. The January 23, 2026 post-filing retros
 
 The public version is designed to run the frozen January analysis without credentials. Live Purdue research requires authorized Purdue access. Later market research uses private local snapshots, which require authorized provider access to retrieve or refresh.
 
+## Presentation videos
+
+| Video | YouTube | Duration | Transcript |
+|---|---|---:|---|
+| Video 1 — AI Development and Research Evolution | [Watch video](https://youtu.be/ej2YSz1O3Rc) | 7:12 | [Transcript](docs/transcript-video-1.txt) |
+| Video 2 — Technical Ownership and Financial Validation | [Watch video](https://youtu.be/l78DBUGm3m8) | 7:58 | [Transcript](docs/transcript-video-2.txt) |
+| Video 3 — Investment Committee Presentation | [Watch video](https://youtu.be/7lNlvzKFJoc) | 6:42 | [Transcript](docs/transcript-video-3.txt) |
+
+All three videos are unlisted on YouTube. Video 1 exceeds the assigned six-minute limit by 1 minute and 12 seconds. Videos 2 and 3 are within their assigned limits.
+
+Detailed timestamp indices and submission information are available in the [capstone submission manifest](manifest.md).
+
 ## January decision
 
 | Measure | Result |
@@ -37,7 +49,9 @@ The public version is designed to run the frozen January analysis without creden
 
 **Investment.** Do not initiate the Netflix position. The base case fails the 15% upside hurdle, and the modeled incremental stress loss exceeds budget. The price threshold and position-size limit address separate tests. Reconsider only once both pass and the analyst verifies the mandate, liquidity, issuer exposure, and execution terms.
 
-**System use.** Revise before formal approval. Permit supervised research and scenario analysis, with material inputs and AI interpretations independently checked. Formal approval depends on a successful independent cold run and committee agreement on intended use. [Decision memo](docs/decision-memo.md) · [Executed January results](outputs/stage4-validation.md) · [Reconsideration analysis](docs/advanced-decision-validation.md)
+**System use.** Revise before formal approval. Permit supervised research and scenario analysis, with material inputs and AI interpretations independently checked. The completed independent cold run supports application reproducibility and usability. Formal approval still requires further AI reliability improvements, verification of unresolved financial assumptions, and committee agreement on intended use.
+
+[Decision memo](docs/decision-memo.md) · [Executed January results](outputs/stage4-validation.md) · [Reconsideration analysis](docs/advanced-decision-validation.md)
 
 ## Workspaces
 
@@ -94,7 +108,15 @@ py -3.14 -m venv .venv
 
 Open the **Local URL** printed by Streamlit and select **Executive Overview**. Confirm the $86.12 reference close, $50.05 base value, $183,613.40 additional stress loss, and $0 authorization. The CLI prints losses as negative profit and loss. Use `Ctrl+C` in the terminal to stop the server. For the legacy Stage 2 policy, append `--stage2` to the integration command.
 
-For the independent cold run, give the reviewer this README and access to the repository. Record the commit, environment, commands, elapsed time, first failure or no failure, any resolution, and the location of the visible result. Independent cold-run evidence is **pending**. [Validation record](docs/validation-and-ai-use.md#independent-readme-only-cold-run--pending)
+### Independent cold run
+
+On December 9, 2026, an independent classmate successfully installed, tested, and launched BoilerPortfolio on macOS using Python 3.14.4 and the README instructions.
+
+The process took approximately four minutes. She reported that all automated tests passed, the application launched successfully, and no errors or additional assistance were required. She also confirmed that the investment decision and key financial outputs were displayed.
+
+Based on her feedback, I added instructions for opening Terminal and PowerShell to make the setup process more accessible to first-time users.
+
+The tester did not provide the exact commit hash, test count, or numerical financial outputs. These limitations are documented in the [independent cold-run record](docs/cold-run-record.md).
 
 ## Optional provider access
 
@@ -112,9 +134,9 @@ If a python.org macOS installation lacks certificates, run **Install Certificate
 
 ## Validation and submission evidence
 
-I designed the fictional portfolio case to evaluate a funded Netflix investment. The mandate is illustrative, and its stress-loss budget covers additional instantaneous loss from the trade. Annual loss tolerance and portfolio suitability remain unresolved. [Source ledger and proposed rationale](data/sources-and-assumptions.md)
+I designed the fictional portfolio case to evaluate a funded Netflix investment. The mandate is illustrative, and its stress-loss budget covers additional instantaneous loss from the trade. Annual loss tolerance and portfolio suitability remain unresolved. [Source ledger and rationale](data/sources-and-assumptions.md)
 
-[Decision memo](docs/decision-memo.md) · [Validation and AI-use record](docs/validation-and-ai-use.md) · [Independent AI comparison draft](docs/independent-ai-comparison.md) · [Launch post](docs/launch-post.md) · [Rubric crosswalk and remediation checklist](docs/submission-manifest.md)
+[Decision memo](docs/decision-memo.md) · [Validation and AI-use record](docs/validation-and-ai-use.md) · [Independent AI comparison](docs/independent-ai-comparison.md) · [Launch post](docs/launch-post.md) · [Rubric crosswalk and remediation checklist](docs/submission-manifest.md)
 
 The load-bearing AI component is [`src/ai_review.py::request_challenge`](src/ai_review.py#L486). Its checks cover numerical claims, sources, case version, and scenario bounds. An analyst separately checks the interpretation and approves any scenario application.
 
@@ -126,3 +148,7 @@ Codex ran the frozen suite, which passed **81 tests**. The mocked Copilot benchm
 
 
 The official locked test is already complete. To inspect the procedure, open **Data & Validation → Locked Changed-Input Record**. The workflow locks and exports an independently written AI-off prediction. It checks the exact committed file and the GitHub branch before it allows the designated run. Review the archived results above to reproduce the evidence trail without repeating the official experiment.
+
+- [Independent cold-run record](docs/cold-run-record.md) — Independent installation, testing, application launch, and usability feedback.
+- [AI interaction ledger](docs/ai-interaction-ledger.md) — AI systems, model identifiers, material contributions, and analyst dispositions.
+- [Final presentation videos and timestamp indices](manifest.md#videos-and-timestamp-indices) — Recorded development, technical validation, and committee presentations.
