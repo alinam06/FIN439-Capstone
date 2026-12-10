@@ -1,53 +1,74 @@
 # Capstone submission checklist and manifest
 
-Working rubric and remediation checklist. The [root manifest](../manifest.md) is the submission draft. I will fill pending fields from the final repository, actual recordings and independent reviewer evidence.
+This supporting document records rubric evidence and remediation of previous project feedback. The [root manifest](https://github.com/alinam06/FIN439-Capstone/blob/main/manifest.md) contains the official submission information, video timestamp indices and final accessibility checklist.
 
-| Manifest field | Entry |
+| **Manifest field** | **Entry** |
 |---|---|
 | Repository | [FIN439-Capstone](https://github.com/alinam06/FIN439-Capstone) |
 | Application | [BoilerPortfolio](https://boilerportfolio-capstone.streamlit.app/) |
 | Application freeze | [`5f03328`](https://github.com/alinam06/FIN439-Capstone/commit/5f03328) |
-| Final submission snapshot | Pending. Capture the exact commit containing the submitted documents, transcripts and evidence. Pin repository links to that commit. |
-| Load-bearing AI | [`src/ai_review.py::request_challenge`](../src/ai_review.py#L486) |
-| Written deliverables | [README](../README.md) · [Decision memo](decision-memo.md) · [Validation and AI use](validation-and-ai-use.md) · [Launch post](launch-post.md) |
-| Executed evidence | [Visible January output](../outputs/stage4-validation.md) · [Reversal and loss limits](advanced-decision-validation.md) · [Locked prediction](locked-changed-input.json) · [Locked result](locked-changed-input-result.json) |
-| AI and external review | [Independent AI correction](independent-ai-review.md) · [Comparison draft](independent-ai-comparison.md) · [Interaction ledger](ai-interaction-ledger.md) · [Cold run pending](validation-and-ai-use.md#independent-readme-only-cold-run--pending) |
-| Logged-out checks | Pending. Test repository files, deployed application, three YouTube links and their transcript links. Confirm instructional-team access if using restricted repository access. |
+| Final submission snapshot | Refer to the root manifest for the final verified repository snapshot. |
+| Load-bearing AI | [`src/ai_review.py::request_challenge`](https://github.com/alinam06/FIN439-Capstone/blob/main/src/ai_review.py#L486) |
+| Written deliverables | [README](https://github.com/alinam06/FIN439-Capstone/blob/main/README.md) · [Decision memo](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/decision-memo.md) · [Validation and AI use](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/validation-and-ai-use.md) · [Launch post](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/launch-post.md) |
+| Executed evidence | [January output](https://github.com/alinam06/FIN439-Capstone/blob/main/outputs/stage4-validation.md) · [Reversal and loss limits](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/advanced-decision-validation.md) · [Locked prediction](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/locked-changed-input.json) · [Locked result](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/locked-changed-input-result.json) |
+| AI and external review | [Independent AI correction](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/independent-ai-review.md) · [Independent comparison](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/independent-ai-comparison.md) · [Interaction ledger](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/ai-interaction-ledger.md) · [Completed independent cold run](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md) |
+| Accessibility | Refer to the final accessibility checks in the root manifest. |
 
-| Video | Assignment content and cap | Actual title, link and duration | Timestamp index, transcript and access |
+## Presentation videos
+
+| **Video** | **Assignment duration limit** | **Recording and actual duration** | **Transcript** |
 |---|---|---|---|
-| 1 | How I built it with AI, ≤6:00. Open with the AI-use and ownership/education disclosures. Face on camera. | Recording exists. Title, YouTube URL and measured duration pending. | Index from actual recording. `transcript-video-1.txt` link, caption status and logged-out check pending. |
-| 2 | Technical overview, ≤10:00. Open with both disclosures. Face on camera. | Actual title, YouTube URL and measured duration pending. | Index architecture, evidence, AI safeguards and validation at actual timestamps. `transcript-video-2.txt` link, caption status and logged-out check pending. |
-| 3 | Committee presentation, ≤8:00. Open with the live app and both disclosures. Face on camera. | Actual title, YouTube URL and measured duration pending. | Index live launch, decision rationale, limitations, reversal conditions and committee request at actual timestamps. `transcript-video-3.txt` link, caption status and logged-out check pending. |
+| 1 — AI Development and Research Evolution | 6:00 | [YouTube](https://youtu.be/ej2YSz1O3Rc) · 7:12 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-1.txt) |
+| 2 — Technical Ownership and Financial Validation | 10:00 | [YouTube](https://youtu.be/l78DBUGm3m8) · 7:58 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-2.txt) |
+| 3 — Investment Committee Presentation | 8:00 | [YouTube](https://youtu.be/7lNlvzKFJoc) · 6:42 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-3.txt) |
 
-Use YouTube Unlisted or Public with transcripts enabled. Attach transcripts or link them from the repository. Compare them against the actual audio, then correct consequential numbers, tickers, model labels, finance terminology, attributions and any omitted remarks. For Video 1, review the actual transcript before deciding whether any material inaccuracy needs correction. Later documentation alone does not require rerecording.
+All three videos have been uploaded as unlisted YouTube recordings, with caption-derived transcripts stored in the repository. Video 1 exceeds its assigned duration limit by 1 minute and 12 seconds. Videos 2 and 3 meet their assigned duration limits.
+
+Detailed timestamp indices are available in the [root manifest](https://github.com/alinam06/FIN439-Capstone/blob/main/manifest.md#videos-and-timestamp-indices). Final accessibility and transcript accuracy checks are tracked there.
+
+## Independent cold run
+
+On December 9, 2026, an independent classmate successfully installed, tested and launched BoilerPortfolio on macOS using Python 3.14.4 and the README instructions. The process took approximately four minutes. All tests were reported as passing, and no errors or additional assistance were reported.
+
+The reviewer suggested adding instructions for accessing the terminal. I incorporated this feedback into the README.
+
+The exact repository commit, individual commands, test count and numerical financial outputs were not supplied by the reviewer. The cold run supports reproducibility and usability but does not independently establish every financial result.
+
+[Independent cold-run record](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md)
 
 ## Brightspace and frozen files
 
-- [ ] Attach the same `decision-memo.md`, `validation-and-ai-use.md` and `launch-post.md` files as in the final repository snapshot. Submit the manifest with stable GitHub document links and YouTube video links. Do not submit video files.
-- [ ] Confirm runnable source, dependency pins, environment template, documented public inputs, visible executed output, and the linked supporting material are all present at the final snapshot.
-- [ ] Confirm the exact prior GitHub prediction commitment and executed result are both intact and linked. Keep Editions A/B for comparison rather than submitting them or labeling an ordinary development checkpoint an edition.
-- [ ] Verify links, access, filenames, page and duration limits, caption accuracy and financial agreement across the Markdown, application outputs and recordings. Confirm restricted data, local exports and credentials are absent. Save the successful Brightspace receipt.
+The official submission package consists of the required written deliverables, root submission manifest, repository evidence, YouTube links and transcripts. Final snapshot verification, accessibility checks and submission confirmation are tracked in the root manifest.
+
+The original committed locked prediction and subsequent executed result are preserved separately. Editions A and B are retained for comparison rather than submitted as separate deliverables.
 
 ## Decision-ready evidence crosswalk
 
-This crosswalk follows the Brightspace Capstone Analytic Rubric, assignment and student checklist. The Project 2 feedback quotes the syllabus requirement to compare two independent AI system outputs and record only exposed model identifiers. The original FIN 439 syllabus still needs direct confirmation for any additional submission rules.
+This crosswalk follows the Brightspace Capstone Analytic Rubric, assignment and student checklist. It identifies evidence addressing each performance category without claiming that every remaining limitation has been resolved.
 
-| Rubric category | Evidence addressing the top performance descriptor | Remaining evidence or judgment |
+| **Rubric category** | **Evidence** | **Remaining limitations or verification** |
 |---|---|---|
-| Problem definition and decision usefulness · 60 | The memo defines the intended committee, horizon, action, constraints, reversal conditions and separate system-use request. The frozen replay and interface audit demonstrate that a company valuation materially changes funded portfolio stress. Edition A/B are retained and not submitted. | Review proposed personal mandate rationale and intended use. |
-| Data integrity and traceability · 60 | The source ledger gives provenance, as-of times, units, transformations, exclusions and redistribution boundaries. SEC facts reconcile to the engine. Optional later-vintage market data are outside the decision path. | Confirm the final public snapshot and independent access. |
-| Financial soundness and judgment · 80 | The source ledger, decision memo and executed reversal analysis reconcile conventions, bridges, constraints and benchmarks. They separate the 15% price/value screen from the funded stress constraint and describe risks and reversal triggers. | Confirm proposed economic rationales. Annual loss tolerance, suitability and execution evidence remain unresolved. |
-| Technical execution and usability · 60 | Pinned dependencies, credential-free commands, executable model and visible output are present at the freeze. Interface audit and validation cover input rejection, provider failure and safe case preservation. | Obtain independent README-only reproduction from the final snapshot. |
-| Validation, sensitivity and reproducibility · 100 | Known answers, controlled sensitivity and contradiction tests, complete AI-off prediction and subsequent result, live and mocked results, and the genuine independent Purdue correction address the highest-risk claims. Limitations drive the supervised-use recommendation. | Complete the classmate run and approve the independent-system comparison. |
-| Professional communication · 40 | The four narratives use consistent disclosures, scope and committee decisions. This manifest defines audience-specific video and transcript checks. | Finish recorded materials, verify two-page memo rendering, test accessibility, complete titles/durations/indices and submit the actual package. |
+| Problem definition and decision usefulness · 60 | The memo defines the intended committee, horizon, action, constraints, reversal conditions and separate system-use recommendation. The frozen replay and interface audit demonstrate that company valuation materially affects funded portfolio stress. The source ledger explains the fictional mandate rationale. | Actual client suitability and committee mandate approval remain unresolved. |
+| Data integrity and traceability · 60 | The source ledger records provenance, information availability, units, transformations, assumptions, exclusions and redistribution boundaries. SEC facts reconcile to the engine. Later-vintage market research is separate from the January decision. | Final public snapshot and accessibility verification. Private provider data require authorized access. |
+| Financial soundness and judgment · 80 | The source ledger, decision memo and executed reversal analysis reconcile valuation conventions, funding, costs, constraints and benchmarks. They distinguish the 15% valuation hurdle from the incremental stress-loss budget. | Annual loss tolerance, forward portfolio risk and return, suitability, liquidity and execution evidence remain unresolved. |
+| Technical execution and usability · 60 | Pinned dependencies, credential-free setup, executable financial models and visible outputs are documented. Interface and validation tests address input rejection, provider failure and preservation of the financial case. The independent cold run was completed successfully. | The independent reviewer did not record an exact commit or numerical baseline reconciliation. Final public access requires verification. |
+| Validation, sensitivity and reproducibility · 100 | The project includes 81 passing automated tests, known-answer checks, sensitivity analysis, cross-component failure tests, an official committed AI-off prediction and subsequent executed result, live and mocked AI benchmarks, an independent filing-based AI correction, a Purdue–Claude comparison and an independent cold run. | Historical AI metadata gaps, live AI reliability limitations and incomplete numerical cold-run evidence remain disclosed. |
+| Professional communication · 40 | The written deliverables use consistent AI disclosures, scope, financial results and committee recommendations. Three recorded presentations, transcripts and timestamp indices are provided. | Video 1 exceeds the duration limit. Final memo pagination, transcript accuracy, accessibility and submission checks are tracked in the root manifest. |
 
 ## Project 2 feedback closure checks
 
-| Feedback themes | Evidence and status |
+| **Feedback theme** | **Capstone evidence and status** |
 |---|---|
-| Fictional case attribution, rationale, annual loss limit; classroom-input provenance and favorable sensitivity | The memo and source ledger give case ownership and proposed rationale. The 7% objective is illustrative. Annual suitability remains open. The executed locked test and reverse DCF show favorable sensitivity and its limit. Personal approval pending. |
-| Missing ETF and macro rows, reproducibility and broken links | The January case uses committed source and assumptions and requires no licensed ETF or macro input. The optional later research has separate access restrictions. Final remote cold run pending. |
-| Third-person ownership and conflicting output bases | Current narratives distinguish my work from automated checks and Codex execution. Dated reports preserve their original context. The inherited classroom return, illustrative objective and funded instantaneous stress are separate. Recorded speech pending review. |
-| Missing model/date/disposition, second independent output and cold run | Interaction ledger and comparison draft capture available evidence and explicit gaps. Retrieve earlier metadata where possible, complete the Claude record and my assessment, and obtain reviewer evidence. |
-| Missing attachments and incomplete/outdated manifest, snapshot and transcripts | This working manifest supplies the required fields. Supply actual titles, durations, indices and checked transcripts from recordings, verify logged-out access, confirm the final snapshot and submit matching attachments. |
+| Fictional case attribution, mandate rationale, annual loss limits and favorable sensitivity | The memo and source ledger establish ownership and explain the illustrative policy choices. The 7% objective remains aspirational. The incremental stress budget is distinguished from annual risk tolerance. The locked test and reverse DCF demonstrate favorable sensitivity and its limits. |
+| Missing market data, reproducibility and broken links | The January decision uses committed sources and assumptions without requiring licensed ETF or macro data. Optional later research has separate access restrictions. An independent classmate successfully installed and launched the application. Final links and accessibility are checked through the root manifest. |
+| Third-person ownership and conflicting output bases | Current narratives distinguish my financial judgment from automated calculations and Codex execution. Historical checkpoint reports preserve their original context. Classroom benchmark returns, illustrative objectives and instantaneous funded stress are separated. |
+| Missing model identifiers, dates, dispositions, independent AI comparison and cold run | The interaction ledger records available model labels, dates, contributions and dispositions. Historical gaps remain explicit. The Purdue–Claude comparison preserves both responses and documents financial corrections. Independent cold-run evidence is recorded separately. |
+| Missing attachments, incomplete manifest, snapshot and transcripts | The root manifest links the required written deliverables, three recordings, durations, timestamp indices and transcripts. Final snapshot verification and matching Brightspace attachments are tracked in the official submission checklist. |
+
+## Final recommendations
+
+**Investment:** Do not initiate the proposed Netflix position. Authorize $0 under the frozen January assumptions.
+
+**System use:** Revise before formal approval. Permit supervised research and scenario analysis, subject to independent verification of material financial inputs and AI interpretations.
+
+The investment committee retains responsibility for both decisions.
