@@ -30,6 +30,8 @@ Before the official changed-input test, I independently predicted a **$25** per-
 
 ## Explore BoilerPortfolio
 
-The public demo presents the frozen financial analysis. Live AI and private market research require authorized API access. Netflix is the implemented company case. I would improve live AI reliability and complete the independent README-only cold run before seeking formal decision-use approval. Broader company coverage and forward-looking portfolio risk and return are future work. For now, I recommend revision before formal approval, with supervised research and scenario analysis permitted. The committee retains both decisions.
+The public demo presents the frozen financial analysis. Live AI and private market research require authorized API access. Netflix is the implemented company case. An independent classmate successfully installed, tested, and launched the application in approximately four minutes. Based on her feedback, I added instructions for opening the terminal to make the setup more accessible. Improving live AI reliability, expanding company coverage, and developing forward-looking portfolio risk and return estimates are future priorities. For now, I recommend revision before formal approval, with supervised research and scenario analysis permitted. The committee retains both decisions.
+
+[Independent cold-run record](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md)
 
 [Open the Streamlit demo](https://boilerportfolio-capstone.streamlit.app/) · [Explore the GitHub repository](https://github.com/alinam06/FIN439-Capstone)
