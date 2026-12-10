@@ -51,6 +51,16 @@ The public version is designed to run the frozen January analysis without creden
 | AI Research Copilot | Examine calculated results and challenge the underlying reasoning with source-linked Purdue research. |
 | Data & Validation | Review source provenance, inspect provider status, export or restore financial cases, and access the locked-test workflow. |
 
+### Opening a terminal
+
+If you are unfamiliar with command-line tools:
+
+- **macOS:** Press Command + Space, search for Terminal, and press Enter.
+- **Windows:** Open the Start menu, search for PowerShell, and open the application.
+- **Visual Studio Code:** Select Terminal → New Terminal from the top menu.
+
+Enter the installation commands below one at a time, pressing Enter after each command.
+
 ## Run locally
 
 Install Git and **CPython 3.14**. Open Terminal on macOS or Linux, or PowerShell on Windows. GitHub access and a package index are needed for initial setup. Once installed, the January analysis runs without API keys or private data.
