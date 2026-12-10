@@ -10,7 +10,9 @@
 | GitHub | [FIN439-Capstone](https://github.com/alinam06/FIN439-Capstone) |
 | Live application | [BoilerPortfolio on Streamlit](https://boilerportfolio-capstone.streamlit.app/) |
 | Application freeze | [`5f03328beaad8f29cf610729872c01139ff5b0c3`](https://github.com/alinam06/FIN439-Capstone/commit/5f03328beaad8f29cf610729872c01139ff5b0c3) |
-| Final submission snapshot | **Pending:** record and link the verified GitHub commit containing the submitted package. |
+| Final submission snapshot | [`d384ba8ce9962044d71321a32eb2289dcc10ef4e`](https://github.com/alinam06/FIN439-Capstone/tree/d384ba8ce9962044d71321a32eb2289dcc10ef4e) |
+
+The application freeze identifies the validated application version. The final submission snapshot identifies the completed documentation and evidence package before the final manifest-only update.
 
 I recommend that the committee **not initiate the proposed Netflix position and authorize $0** in the frozen January case. I recommend **revision before formal system approval**, with supervised research and scenario analysis permitted.
 
