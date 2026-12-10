@@ -14,7 +14,7 @@
 
 ## Mandate and information boundary
 
-I designed the fictional five-year, $5 million case for committee review. Its 60% global equity and 40% investment-grade bond allocation starts with no direct Netflix holding or leverage. The proposed 5% purchase is subject to an 8% issuer cap, 35% bond floor, 5% liquidity reserve and 2% incremental stress budget. These are illustrative choices. [Mandate rationale](../data/sources-and-assumptions.md#january-mandate-rationale--proposed-for-my-approval)
+I designed the fictional five-year, $5 million case for committee review. Its 60% global equity and 40% investment-grade bond allocation starts with no direct Netflix holding or leverage. The proposed 5% purchase is subject to an 8% issuer cap, 35% bond floor, 5% liquidity reserve and 2% incremental stress budget. These are illustrative choices. [Mandate rationale](https://github.com/alinam06/FIN439-Capstone/blob/main/data/sources-and-assumptions.md#january-mandate-rationale)
 
 This retrospective uses information available at the January 23, 2026 post-filing cutoff, **4:06:33 p.m. ET**. The **4:00 p.m.** post-split close is a reference quote. Later market research is separate and does not enter the January decision. [Sources and assumptions](../data/sources-and-assumptions.md)
 
