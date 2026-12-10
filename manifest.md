@@ -37,8 +37,6 @@ Repository-relative links open the corresponding files on GitHub when this manif
 | 2 — Technical Ownership and Financial Validation | [Watch](https://youtu.be/l78DBUGm3m8) |            7:58 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-2.txt) |
 | 3 — Investment Committee Presentation            | [Watch](https://youtu.be/7lNlvzKFJoc) |            6:42 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-3.txt) |
 
-All three recordings are unlisted. Video 1 exceeds its assigned duration by 1 minute and 12 seconds. Videos 2 and 3 meet their duration requirements.
-
 ### Video 1 — AI Development and Research Evolution
 
 | Timestamp                                  | Content                                                                       |
