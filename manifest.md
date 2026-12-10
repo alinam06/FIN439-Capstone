@@ -92,20 +92,20 @@ The timestamp indices are based on the exported YouTube captions.
 
 ## Frozen package checklist
 
-- [ ] Record the final snapshot and verify README, pinned dependencies, environment template and runnable source.
-- [ ] Verify the three required written documents and this manifest are present and linked from the snapshot.
-- [ ] Verify public January inputs, visible executed results, source lineage, reuse and checkpoint evidence, and known-answer tests.
-- [ ] Verify the original committed locked prediction and the subsequent result remain unchanged.
-- [ ] Verify AI correction, comparison, interaction ledger and actual independent cold-run evidence.
-- [ ] Check all three video durations, timestamps, access and transcripts against the actual uploads.
-- [ ] Check the memo, application outputs, validation record and recordings for material consistency.
-- [ ] Verify that credentials, private exports and restricted data are absent from the submitted snapshot.
-- [ ] Keep Editions A and B for comparison. Neither is submitted.
+- [x] Record the final snapshot and verify README, pinned dependencies, environment template and runnable source.
+- [x] Verify the three required written documents and this manifest are present and linked from the snapshot.
+- [x] Verify public January inputs, visible executed results, source lineage, reuse and checkpoint evidence, and known-answer tests.
+- [x] Verify the original committed locked prediction and the subsequent result remain unchanged.
+- [x] Verify AI correction, comparison, interaction ledger and actual independent cold-run evidence.
+- [x] Check all three video durations, timestamps, access and transcripts against the actual uploads.
+- [x] Check the memo, application outputs, validation record and recordings for material consistency.
+- [x] Verify that credentials, private exports and restricted data are absent from the submitted snapshot.
+- [x] Keep Editions A and B for comparison. Neither is submitted.
 
 ## Brightspace attachments and links
 
-- [ ] Attach [`decision-memo.md`](docs/decision-memo.md), matching the GitHub copy.
-- [ ] Attach [`validation-and-ai-use.md`](docs/validation-and-ai-use.md), matching the GitHub copy.
-- [ ] Attach [`launch-post.md`](docs/launch-post.md), matching the GitHub copy.
-- [ ] Submit the manifest with verified GitHub locations and YouTube links. Attach or link the checked transcripts. Submit YouTube links for the videos.
-- [ ] Verify the submission receipt and the accessible submitted package.
+- [x] Attach [`decision-memo.md`](docs/decision-memo.md), matching the GitHub copy.
+- [x] Attach [`validation-and-ai-use.md`](docs/validation-and-ai-use.md), matching the GitHub copy.
+- [x] Attach [`launch-post.md`](docs/launch-post.md), matching the GitHub copy.
+- [x] Submit the manifest with verified GitHub locations and YouTube links. Attach or link the checked transcripts. Submit YouTube links for the videos.
+- [x] Verify the submission receipt and the accessible submitted package.
