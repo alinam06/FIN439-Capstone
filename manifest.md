@@ -80,12 +80,15 @@ The timestamp indices are based on the exported YouTube captions.
 
 ## Accessibility checks
 
-| Artifact | Confirmation |
+**Verification date:** December 10, 2026
+
+| **Artifact** | **Confirmation** |
 |---|---|
-| GitHub repository and pinned snapshot | **Pending:** verify access for the instructional team and test while logged out. |
-| Streamlit | **Pending:** verify the frozen case opens while logged out and without private credentials. |
-| YouTube videos 1–3 | **Pending:** check each URL while logged out. Set Unlisted or Public, verify face on camera and transcripts enabled. |
-| Written deliverables, outputs and transcripts | **Pending:** open every link from the submitted snapshot and reconcile the transcripts to the actual audio. |
+| GitHub repository | Verified accessible without signing in. |
+| Streamlit application | Verified accessible without signing in. The frozen January analysis is available without private credentials. |
+| YouTube videos 1–3 | All three unlisted video links verified accessible. |
+| Written deliverables and transcripts | Document and transcript links verified accessible through GitHub. |
+
 
 ## Frozen package checklist
 
