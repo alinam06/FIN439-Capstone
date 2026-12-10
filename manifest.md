@@ -27,17 +27,58 @@ Repository-relative links open the corresponding files on GitHub when this manif
 | Locked Changed-Input Record | [Prediction](docs/locked-changed-input.json) · [Pre-run GitHub commitment](https://github.com/alinam06/FIN439-Capstone/commit/9262451f8ac42e0fd413d76d2864351975074acd) · [Executed result](docs/locked-changed-input-result.json) |
 | Independent AI evidence | [Original correction](docs/independent-ai-review.md) · [Purdue–Claude comparison](docs/independent-ai-comparison.md) · [Interaction ledger](docs/ai-interaction-ledger.md) |
 | Financial sources, tests and executed output | [Source ledger](data/sources-and-assumptions.md) · [Known-answer tests](tests/test_finance.py) · [Executed financial checks](docs/validation-and-ai-use.md#executed-financial-checks) · [January output](outputs/stage4-validation.md) · [Sizing and reversal checks](docs/advanced-decision-validation.md) |
-| Independent README-only cold run | **Pending.** Add the classmate’s actual run and evidence link under the [cold-run record](docs/validation-and-ai-use.md#independent-readme-only-cold-run--pending). |
+| Independent README-only cold run | Completed December 9, 2026. Independent macOS installation using Python 3.14.4; approximately four minutes; all tests reported passed; successful application launch; no errors or additional assistance. [Cold-run record](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/cold-run-record.md). |
 
 ## Videos and timestamp indices
 
-| Video and cap | Actual title and YouTube link | Actual duration | Transcript |
-|---|---|---|---|
-| 1 · How I built it with AI · ≤6:00 | FIN 439 Capstone Video 1: https://youtu.be/ej2YSz1O3Rc | 7:12 | **Pending:** link checked `transcript-video-1.txt`. |
-| 2 · Technical overview · ≤10:00 | **Pending:** add actual title and URL. | **Pending:** verify uploaded duration. | **Pending:** link checked `transcript-video-2.txt`. |
-| 3 · Committee presentation · ≤8:00 | **Pending:** add actual title and URL. | **Pending:** verify uploaded duration. | **Pending:** link checked `transcript-video-3.txt`. |
+| Video | YouTube link | Actual duration| Transcript |
+|---|---|---:|---:|---|
+| 1 — AI Development and Research Evolution | [Watch](https://youtu.be/ej2YSz1O3Rc) | 7:12 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-1.txt) |
+| 2 — Technical Ownership and Financial Validation | [Watch](https://youtu.be/l78DBUGm3m8) | 7:58 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-2.txt) |
+| 3 — Investment Committee Presentation | [Watch](https://youtu.be/7lNlvzKFJoc) | 6:42 | [Transcript](https://github.com/alinam06/FIN439-Capstone/blob/main/docs/transcript-video-3.txt) |
 
-Fill each index from the uploaded recording using actual elapsed times.
+All three recordings are unlisted. Video 1 exceeds its assigned duration by 1 minute and 12 seconds. Videos 2 and 3 meet their duration requirements.
+
+### Video 1 — AI Development and Research Evolution
+
+| Timestamp | Content |
+|---|---|
+| [0:04](https://youtu.be/ej2YSz1O3Rc?t=4) | Introduction, AI-use disclosure, financial ownership, and educational purpose |
+| [0:44](https://youtu.be/ej2YSz1O3Rc?t=44) | Reuse of Projects 1 and 2 |
+| [1:45](https://youtu.be/ej2YSz1O3Rc?t=105) | Development history and checkpoints |
+| [2:52](https://youtu.be/ej2YSz1O3Rc?t=172) | Integrated generative AI component |
+| [4:03](https://youtu.be/ej2YSz1O3Rc?t=243) | Independent in-app AI correction |
+| [5:36](https://youtu.be/ej2YSz1O3Rc?t=336) | Automated validation and AI reliability |
+| [6:18](https://youtu.be/ej2YSz1O3Rc?t=378) | Final system recommendation |
+
+### Video 2 — Technical Ownership and Financial Validation
+
+| Timestamp | Content |
+|---|---|
+| [0:04](https://youtu.be/l78DBUGm3m8?t=4) | Introduction and AI-use disclosure |
+| [0:36](https://youtu.be/l78DBUGm3m8?t=36) | Application architecture |
+| [1:14](https://youtu.be/l78DBUGm3m8?t=74) | Corporate valuation and DCF assumptions |
+| [2:25](https://youtu.be/l78DBUGm3m8?t=145) | Portfolio funding and financial integration |
+| [3:36](https://youtu.be/l78DBUGm3m8?t=216) | Load-bearing AI implementation and safeguards |
+| [4:30](https://youtu.be/l78DBUGm3m8?t=270) | Automated tests and cross-component failure testing |
+| [5:18](https://youtu.be/l78DBUGm3m8?t=318) | Locked Changed-Input Record and financial diagnosis |
+| [6:18](https://youtu.be/l78DBUGm3m8?t=378) | Independent Purdue–Claude comparison |
+| [7:20](https://youtu.be/l78DBUGm3m8?t=440) | Reproducibility and conclusion |
+
+### Video 3 — Investment Committee Presentation
+
+| Timestamp | Content |
+|---|---|
+| [0:05](https://youtu.be/7lNlvzKFJoc?t=5) | Introduction, disclosure, and committee decisions |
+| [0:53](https://youtu.be/7lNlvzKFJoc?t=53) | Portfolio mandate and investment constraints |
+| [1:41](https://youtu.be/7lNlvzKFJoc?t=101) | Netflix corporate valuation |
+| [2:39](https://youtu.be/7lNlvzKFJoc?t=159) | Funded portfolio stress analysis |
+| [3:54](https://youtu.be/7lNlvzKFJoc?t=234) | Sensitivity analysis and reconsideration thresholds |
+| [4:54](https://youtu.be/7lNlvzKFJoc?t=294) | Market research and information boundaries |
+| [5:27](https://youtu.be/7lNlvzKFJoc?t=327) | AI Research Copilot and limitations |
+| [5:58](https://youtu.be/7lNlvzKFJoc?t=358) | Final investment recommendation and committee request |
+
+The timestamp indices are based on the exported YouTube captions.
 
 | Video | Segments to index |
 |---|---|
